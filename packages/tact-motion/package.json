@@ -1,6 +1,6 @@
 {
   "name": "@tact-kit/motion",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Brand-neutral spring-driven expressive dot controls for React.",
   "license": "MIT",
   "type": "module",
@@ -30,7 +30,8 @@
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.build.json && cp src/styles.css dist/styles.css",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "tsx --test src/springs.test.ts"
+    "test": "tsx --test src/springs.test.ts",
+    "prepublishOnly": "npm run build"
   },
   "peerDependencies": {
     "react": ">=18"
