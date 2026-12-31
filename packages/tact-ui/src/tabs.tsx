@@ -15,20 +15,30 @@ const VariantContext = React.createContext<Variant>("segmented");
 function TabsList({
   className,
   variant = "segmented",
+  indicator,
+  children,
   ...props
-}: React.ComponentProps<typeof TabsPrimitive.List> & { variant?: Variant }) {
+}: React.ComponentProps<typeof TabsPrimitive.List> & {
+  variant?: Variant;
+  /** Optional travelling indicator (for example, a @tact-kit/motion DotTabRail). */
+  indicator?: React.ReactNode;
+}) {
   return (
     <VariantContext.Provider value={variant}>
       <TabsPrimitive.List
+        data-slot="tabs-list"
         data-variant={variant}
         className={cn(
           variant === "underline"
-            ? "flex w-full max-w-full flex-nowrap items-center justify-start gap-1 overflow-x-auto border-b border-border"
-            : "inline-flex max-w-full items-center gap-0.5 overflow-x-auto ui-segments rounded-full p-1",
+            ? "relative flex w-full max-w-full flex-nowrap items-center justify-start gap-1 overflow-x-auto border-b border-border"
+            : "relative inline-flex max-w-full items-center gap-0.5 overflow-x-auto ui-segments rounded-full p-1",
           className,
         )}
         {...props}
-      />
+      >
+        {children}
+        {indicator}
+      </TabsPrimitive.List>
     </VariantContext.Provider>
   );
 }

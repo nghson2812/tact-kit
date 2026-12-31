@@ -2,6 +2,11 @@ import { useId, useState, type ReactNode } from "react";
 import { CaretDown } from "@phosphor-icons/react";
 import { cn } from "./cn";
 
+export type DisclosureLeadingState = {
+  open: boolean;
+  phase: "idle" | "active";
+};
+
 type DisclosureProps = {
   /** The always-visible row that opens and closes the panel. */
   summary: ReactNode;
@@ -12,6 +17,8 @@ type DisclosureProps = {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   className?: string;
+  /** Optional state-driven leading slot (for example, a @tact-kit/motion DotIndicator). */
+  renderLeading?: (state: DisclosureLeadingState) => ReactNode;
   /** Wraps the row in a heading, so a section toggle stays in the heading outline. */
   headingLevel?: "h2" | "h3";
   /**
@@ -35,6 +42,7 @@ export function Disclosure({
   open,
   onOpenChange,
   className,
+  renderLeading,
   headingLevel: Heading,
   flush = false,
 }: DisclosureProps) {
@@ -58,7 +66,14 @@ export function Disclosure({
         flush ? "-mx-3 px-3" : "px-3",
       )}
     >
-      <span className="min-w-0">{summary}</span>
+      <span className="flex min-w-0 items-center gap-2">
+        {renderLeading && (
+          <span className="inline-flex shrink-0 items-center">
+            {renderLeading({ open: shown, phase: shown ? "active" : "idle" })}
+          </span>
+        )}
+        <span className="min-w-0">{summary}</span>
+      </span>
       <CaretDown
         aria-hidden="true"
         data-open={shown}

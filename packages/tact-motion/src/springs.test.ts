@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { buildEyePath } from "./eyes.ts";
+import { resolveTactReaction } from "./contract.ts";
 import { MOOD_TARGETS, resolveTier } from "./moods.ts";
 import { createSpring, isSpringSettled, snapSpring, stepSpring } from "./springs.ts";
 
@@ -45,4 +46,17 @@ test("buildEyePath returns valid closed SVG paths for every mood", () => {
     assert.ok(d.startsWith("M") && d.endsWith("Z"), `invalid path for mood ${name}`);
     assert.ok(!d.includes("NaN"), `NaN coordinates for mood ${name}`);
   }
+});
+
+test("resolveTactReaction maps pure UI states into default reactions", () => {
+  assert.equal(resolveTactReaction({ phase: "working" }).mood, "working");
+  assert.equal(resolveTactReaction({ phase: "error" }).mood, "caution");
+  assert.equal(resolveTactReaction({ phase: "done" }).mood, "done");
+  assert.equal(resolveTactReaction({ phase: "empty" }).mood, "peek");
+  assert.equal(resolveTactReaction({ phase: "empty" }, { emptyMood: "sleep" }).mood, "sleep");
+  assert.equal(resolveTactReaction({ open: false }).mood, "sleep");
+  assert.equal(resolveTactReaction({ open: true }).mood, "curious");
+  assert.equal(resolveTactReaction({ checked: true }).mood, "happy");
+  assert.equal(resolveTactReaction({ focused: true }).mood, "curious");
+  assert.ok(resolveTactReaction({ pressed: true }).impulse < 0);
 });

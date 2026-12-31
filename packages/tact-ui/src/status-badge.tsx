@@ -13,11 +13,25 @@ import { Badge } from "./badge";
  */
 export type StatusMeaning = "warning" | "error" | "new" | "success" | "neutral";
 
+export type StatusDotState = {
+  phase: "idle" | "working" | "done" | "error" | "active";
+  meaning: StatusMeaning;
+};
+
+const meaningPhase: Record<StatusMeaning, StatusDotState["phase"]> = {
+  warning: "active",
+  error: "error",
+  new: "working",
+  success: "done",
+  neutral: "idle",
+};
+
 /** A status: one meaning, a signal dot, and a word. Never color alone. */
 export function StatusBadge({
   meaning,
   icon,
   showIcon = false,
+  renderDot,
   children,
   ...props
 }: Omit<React.ComponentProps<typeof Badge>, "variant"> & {
@@ -26,12 +40,20 @@ export function StatusBadge({
   icon?: React.ComponentType<IconProps>;
   /** Accepted from callers, but not shown. The badge has a dot only. */
   showIcon?: boolean;
+  /** Optional state-driven dot slot (for example, a @tact-kit/motion DotIndicator). */
+  renderDot?: (state: StatusDotState) => React.ReactNode;
 }) {
   void icon;
   void showIcon;
   return (
     <Badge variant={meaning} {...props}>
-      <span data-slot="status-dot" data-tone={meaning} aria-hidden="true" className="tact-status-pip" />
+      {renderDot ? (
+        <span className="inline-flex shrink-0 items-center">
+          {renderDot({ phase: meaningPhase[meaning], meaning })}
+        </span>
+      ) : (
+        <span data-slot="status-dot" data-tone={meaning} aria-hidden="true" className="tact-status-pip" />
+      )}
       {children}
     </Badge>
   );

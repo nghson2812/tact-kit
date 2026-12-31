@@ -3,6 +3,7 @@
 export type CompanionMood =
   | "idle"
   | "focus"
+  | "curious"
   | "happy"
   | "sleep"
   | "peek"
@@ -67,6 +68,7 @@ export function resolveTier(size: number): CompanionTier {
 export const MOOD_TARGETS: Record<CompanionMood, FaceTarget> = {
   idle: { open: 1, widen: 0, squeeze: 0, slant: 0, curve: 1, happy: 0 },
   focus: { open: 0.96, widen: 0.35, squeeze: 0, slant: 0, curve: 1, happy: 0 },
+  curious: { open: 1, widen: 0.42, squeeze: 0, slant: 0.24, curve: 1, happy: 0, gazeX: 0.28, gazeY: -0.18, tilt: 11 },
   happy: { open: 1, widen: 0, squeeze: 0, slant: 0, curve: 1, happy: 0.92 },
   sleep: { open: 0, widen: 0, squeeze: 0, slant: 0, curve: 1, happy: 0, gazeX: 0, gazeY: 0.25 },
   peek: { open: 0.56, widen: 0.12, squeeze: 0, slant: 0, curve: 1, happy: 0 },
