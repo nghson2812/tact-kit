@@ -11,7 +11,7 @@
     "build:packages": "pnpm -r build",
     "build:registry": "node scripts/build-registry.mjs",
     "typecheck": "pnpm -r typecheck",
-    "test": "pnpm --filter @nghson/tact-motion test"
+    "test": "pnpm --filter @tact-kit/motion test"
   },
   "devDependencies": {
     "@number-flow/react": "^0.6.2",

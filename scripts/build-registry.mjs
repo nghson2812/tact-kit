@@ -61,7 +61,7 @@ for (const file of allFiles) {
     name,
     type,
     title: name,
-    description: `${name} from @nghson/tact-ui`,
+    description: `${name} from @tact-kit/ui`,
     dependencies,
     registryDependencies,
     files: [
@@ -99,7 +99,7 @@ writeFileSync(
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>tact-ui registry</title>
 <style>body{font:15px/1.6 system-ui,sans-serif;max-width:48rem;margin:3rem auto;padding:0 1rem;color:#0b1222}code{background:#eef2fa;padding:.15em .4em;border-radius:4px}li{margin:.35rem 0}</style></head>
 <body>
-<h1>@nghson/tact-ui registry</h1>
+<h1>@tact-kit/ui registry</h1>
 <p>Install any individual component directly with the shadcn CLI:</p>
 <pre><code>npx shadcn add ${BASE_URL}/button.json</code></pre>
 <p>Full manifest: <a href="./r/registry.json">r/registry.json</a> (${items.length} items).</p>

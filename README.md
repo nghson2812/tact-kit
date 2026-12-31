@@ -4,20 +4,20 @@ Calm, tactile, brand-neutral React UI packages designed for reuse across project
 
 | Package | Version | Purpose | Distribution |
 | --- | --- | --- | --- |
-| **`@nghson/tact-ui`** | `0.1.0` | Radix UI + Tailwind CSS v4 primitives and patterns | npm package **and** shadcn-compatible registry |
-| **`@nghson/tact-motion`** | `0.1.0` | Spring-driven expressive dot controls (React peer only) | npm package |
+| **`@tact-kit/ui`** | `0.1.0` | Radix UI + Tailwind CSS v4 primitives and patterns | npm package **and** shadcn-compatible registry |
+| **`@tact-kit/motion`** | `0.1.0` | Spring-driven expressive dot controls (React peer only) | npm package |
 
 ## Install full packages (npm)
 
 ```sh
-pnpm add @nghson/tact-ui @nghson/tact-motion
+pnpm add @tact-kit/ui @tact-kit/motion
 ```
 
 Import styles once in your app entry CSS:
 
 ```css
-@import "@nghson/tact-ui/controls.css";
-@import "@nghson/tact-motion/styles.css";
+@import "@tact-kit/ui/controls.css";
+@import "@tact-kit/motion/styles.css";
 ```
 
 ## Install individual components (shadcn registry)
@@ -43,7 +43,7 @@ pnpm run build
 
 1. Bump package versions in `packages/*/package.json`.
 2. Commit and push a `v*` tag (for example `v0.1.0`).
-3. GitHub Actions runs checks, publishes to npm (requires the `NPM_TOKEN` repository secret), and deploys the `shadcn` registry to GitHub Pages.
+3. GitHub Actions runs checks, publishes to npm via Trusted Publishing (OIDC, no `NPM_TOKEN` needed), and deploys the `shadcn` registry to GitHub Pages.
 
 ## Attributions
 

@@ -37,6 +37,9 @@ jobs:
   publish-npm:
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -51,6 +54,6 @@ jobs:
       - run: pnpm run typecheck
       - run: pnpm run test
       - run: pnpm run build:packages
-      - run: pnpm publish -r --access public --no-git-checks
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      # Uses npm Trusted Publishing (OIDC, npm >=11.5.1) — configure once per package on npmjs.com.
+      - run: npm install -g npm@latest
+      - run: npm publish ./packages/tact-ui --provenance --access public && npm publish ./packages/tact-motion --provenance --access public

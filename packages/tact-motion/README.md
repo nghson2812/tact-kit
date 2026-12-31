@@ -1,12 +1,12 @@
-# @nghson/tact-motion
+# @tact-kit/motion
 
 Brand-neutral spring-driven expressive dot controls for React.
 It has no Tailwind, Radix, or application dependencies.
 
 ## Install in a workspace
 
-1. Add `"@nghson/tact-motion": "workspace:*"` to your app `package.json`.
-2. Import `@nghson/tact-motion/styles.css` once in your app entry stylesheet.
+1. Add `"@tact-kit/motion": "workspace:*"` to your app `package.json`.
+2. Import `@tact-kit/motion/styles.css` once in your app entry stylesheet.
 3. Override any `--tact-motion-*` variable on `:root` or a wrapper container.
 
 ## CSS variables

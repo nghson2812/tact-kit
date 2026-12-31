@@ -1,5 +1,5 @@
 {
-  "name": "@nghson/tact-motion",
+  "name": "@tact-kit/motion",
   "version": "0.1.0",
   "description": "Brand-neutral spring-driven expressive dot controls for React.",
   "license": "MIT",
