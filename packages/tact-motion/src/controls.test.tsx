@@ -1,0 +1,37 @@
+import * as React from "react";
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { renderToStaticMarkup } from "react-dom/server";
+import * as controls from "./controls/index.ts";
+
+const { ActionButton, Checkbox, CopyButton, DeleteButton, Disclosure, EmptyState, FileUpload, LoadMoreButton, Loading, Notice, PasswordField, Progress, SearchField, Switch, Tabs, Toaster } = controls;
+void React;
+const none = () => {};
+
+const samples = {
+  ActionButton: [<ActionButton onAction={async () => {}}>Save</ActionButton>, /<button[^>]*>.*Save/s],
+  Checkbox: [<Checkbox checked onCheckedChange={none}>Water the plants</Checkbox>, /type="checkbox"[^>]*checked/],
+  CopyButton: [<CopyButton value="a">Copy link</CopyButton>, /<button[^>]*>.*Copy link/s],
+  DeleteButton: [<DeleteButton>Hold to delete</DeleteButton>, /<button/],
+  Disclosure: [<Disclosure summary="Why?">Because.</Disclosure>, /aria-expanded="false"/],
+  EmptyState: [<EmptyState title="No notes yet" text="Your notes show here." />, /No notes yet/],
+  FileUpload: [<FileUpload label="Choose files" files={[]} onFiles={none} onRemove={none} onRetry={none} />, /type="file"/],
+  LoadMoreButton: [<LoadMoreButton loading={false} onLoad={none} />, /<button/],
+  Loading: [<Loading label="Loading notes" />, /Loading notes/],
+  Notice: [<Notice tone="warning">Almost full.</Notice>, /data-tone="warning"/],
+  PasswordField: [<PasswordField label="Password" value="x" onValueChange={none} />, /type="password"/],
+  Progress: [<Progress label="Import" value={40} />, /role="progressbar"[^>]*aria-valuenow="40"|aria-valuenow="40"[^>]*role="progressbar"/],
+  SearchField: [<SearchField label="Search notes" value="" onValueChange={none} />, /Search notes/],
+  Switch: [<Switch checked aria-label="Daily summary" />, /role="switch"/],
+  Tabs: [<Tabs label="Tasks" value="a" onValueChange={none} items={[{ value: "a", label: "A", panel: "One" }]} />, /role="tablist"/],
+  Toaster: [<Toaster />, /aria-label="Messages"/],
+} as const;
+
+for (const [name, [element, expected]] of Object.entries(samples)) {
+  test(`${name} renders its accessible markup without a browser`, () => assert.match(renderToStaticMarkup(element), expected));
+}
+
+test("every exported control has a sample", () => {
+  const names = Object.keys(controls).filter((name) => /^[A-Z]/.test(name)).sort();
+  assert.deepEqual(names, Object.keys(samples).sort());
+});
