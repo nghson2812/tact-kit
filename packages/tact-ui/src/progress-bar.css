@@ -1,0 +1,172 @@
+/* The moving bar for work of an unknown size. */
+.progress-bar[data-indeterminate] .progress-bar-fill {
+  width: 35%;
+  animation: progress-bar-sweep 1.4s ease-in-out infinite;
+}
+
+@keyframes progress-bar-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(290%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress-bar[data-indeterminate] .progress-bar-fill {
+    width: 100%;
+    animation: none;
+    background: repeating-linear-gradient(
+      135deg,
+      var(--primary) 0 0.5rem,
+      transparent 0.5rem 1rem
+    );
+  }
+}
+
+@layer components {
+  /* The mask belongs to the track. A change in the exact fill width never moves the ticks. */
+  .progress-bar:not([data-meter-layout="steps"], [data-indeterminate]) {
+    height: 0.375rem;
+    background-color: color-mix(in srgb, var(--foreground) 9%, var(--border));
+    mask: linear-gradient(90deg, black 68%, transparent 68%) 0 / max(4px, calc(100% / 60)) 100% repeat-x;
+  }
+  .progress-bar[data-meter-layout="stacked"]:not([data-indeterminate]) {
+    height: 0.625rem;
+  }
+  .progress-steps {
+    container-type: inline-size;
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--stack-sm);
+    min-width: 0;
+    width: 100%;
+  }
+  .progress-readout {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    flex-wrap: wrap;
+    gap: var(--stack-md);
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .progress-count {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    align-items: baseline;
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: -0.035em;
+  }
+  .progress-total { display: inline-flex; gap: inherit; }
+  .progress-count > :last-child { letter-spacing: normal; }
+  .progress-readout .progress-bar {
+    border-radius: 9999px;
+    height: 0.375rem;
+    flex: 1 1 4rem;
+    background-color: color-mix(in srgb, var(--foreground) 8%, var(--border));
+  }
+  @media not (forced-colors: active) {
+    /* Smooth sapphire gradient fill with a soft glow. */
+    .progress-bar:not([data-indeterminate]) .progress-bar-fill:is([style*="var(--primary)"], [style*="var(--chart-1)"]) {
+      background: linear-gradient(90deg, var(--chart-1), var(--chart-2)) !important;
+      box-shadow: 0 0 10px color-mix(in srgb, var(--chart-1) 45%, transparent);
+    }
+  }
+  .progress-bar[data-segmented] {
+    mask-image: linear-gradient(90deg, transparent 1.5px, black 1.5px calc(100% - 1.5px), transparent 0);
+    mask-repeat: repeat-x;
+  }
+  .progress-steps[data-expanded="true"] .progress-readout {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: clamp(0.625rem, 3cqi, 1rem);
+    padding-inline-start: min(2cqi, 0.75rem);
+  }
+  .progress-steps[data-expanded="true"] .progress-count {
+    gap: 0.375rem;
+    font-size: clamp(2rem, 14cqi, 4.375rem);
+    font-weight: 450;
+  }
+  .progress-steps[data-expanded="true"] .progress-total {
+    font-size: 0.65em;
+  }
+  .progress-steps[data-expanded="true"] .progress-bar {
+    flex: none;
+    height: 0.5rem;
+  }
+  .progress-steps[data-expanded="true"] .progress-toggle {
+    position: absolute;
+    inset: 0 0 auto auto;
+  }
+  .progress-layers {
+    pointer-events: none;
+    flex: none;
+    width: 56%;
+    height: auto;
+    max-height: 13.5rem;
+    --layer-mid: var(--primary);
+    --layer-deep: color-mix(in srgb, var(--primary) 70%, black);
+    @supports (color: oklch(from currentColor l c h)) {
+      --layer-mid: oklch(from var(--primary) calc(l * 0.9) calc(c * 1.4) h);
+      --layer-deep: oklch(from var(--primary) calc(l * 0.72) calc(c * 1.45) h);
+    }
+    --layer-shine: color-mix(in srgb, var(--primary) 78%, white);
+    --layer-glint: color-mix(in srgb, var(--primary) 24%, white);
+    --layer-wire: color-mix(in srgb, var(--primary) 65%, var(--foreground));
+    background: radial-gradient(ellipse, color-mix(in srgb, var(--primary) 24%, transparent), transparent 70%);
+  }
+  .progress-guides {
+    mask-image: radial-gradient(ellipse, black 48%, transparent 75%);
+  }
+  .progress-stack {
+    /* The projected faces are centered at the SVG user-space origin. */
+    transform-origin: 0 0;
+    transition: transform var(--duration-slow) var(--ease-standard);
+  }
+  .progress-plate, .progress-ink, .progress-lid {
+    transition: transform var(--duration-base) var(--ease-standard), opacity var(--duration-base);
+  }
+  .progress-plate[data-filled="false"] .progress-ink { opacity: 0; }
+  .progress-lid { opacity: 0.2; }
+
+  /* Reverse the projection when the last layer fills. Show only the front cover. */
+  .progress-layers[data-complete="true"] .progress-stack {
+    transform: matrix(.6565, -.5725, 1.0767, 1.221, 0, 0);
+  }
+  .progress-layers[data-complete="true"] .progress-lid { opacity: 1; }
+  .progress-layers[data-complete="true"] .progress-plate:not(:last-child) { opacity: 0; }
+}
+
+@container (width < 15rem) {
+  .progress-steps .progress-layers, .progress-steps .progress-toggle { display: none; }
+  .progress-steps[data-expanded="true"] .progress-readout {
+    flex-direction: row;
+    align-items: center;
+    padding-inline-start: 0;
+  }
+  .progress-steps[data-expanded="true"] .progress-count { font-size: 1rem; }
+  .progress-steps[data-expanded="true"] .progress-bar { flex: 1 1 4rem; }
+}
+
+@container (width < 22rem) {
+  .progress-layers {
+    width: calc(56% - 1.25rem);
+    margin-inline-end: 1.25rem;
+  }
+}
+
+@media (forced-colors: active) {
+  .progress-bar:not([data-indeterminate]) {
+    outline: 1px solid CanvasText;
+    mask: none;
+  }
+  .progress-bar:not([data-indeterminate]) .progress-bar-fill {
+    background: Highlight !important;
+    forced-color-adjust: none;
+  }
+}

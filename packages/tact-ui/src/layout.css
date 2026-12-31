@@ -1,0 +1,72 @@
+@layer components {
+  /* Frosted glass and a crisp lift on framed cards and default surface lists.
+   * Frameless grids opt out so surfaces never double-blur. */
+  .ui-card:not([data-variant]),
+  .ui-list:not([data-variant]):not(.office-directory) {
+    background-color: color-mix(in srgb, var(--card) 86%, transparent);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow: var(--elevation-raised);
+  }
+
+  /* Connected vertical topology rail, frameless on the page canvas. */
+  .ui-list[data-variant="rail"] {
+    border-width: 0;
+    border-radius: 0;
+    background: transparent;
+    overflow: visible;
+  }
+
+  .ui-list[data-variant="rail"] > .ui-list-row {
+    position: relative;
+    align-items: center;
+    padding-inline: 0;
+    padding-block: 0.625rem;
+    border-top: 0;
+  }
+
+  .ui-list[data-variant="rail"] > .ui-list-row > .ui-row-leading {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    width: 1.75rem;
+    height: 1.75rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.5rem;
+    border: 1px solid var(--border);
+    background: var(--secondary);
+    color: var(--foreground);
+  }
+
+  .ui-list[data-variant="rail"] > .ui-list-row > .ui-row-leading svg {
+    width: var(--icon-sm);
+    height: var(--icon-sm);
+  }
+
+  .ui-list[data-variant="rail"] > .ui-list-row:first-child > .ui-row-leading {
+    border-color: color-mix(in srgb, var(--chart-1) 40%, var(--border));
+    background: color-mix(in srgb, var(--chart-1) 14%, var(--secondary));
+    color: var(--chart-1);
+  }
+
+  .ui-list[data-variant="rail"] > .ui-list-row:not(:first-child)::before,
+  .ui-list[data-variant="rail"] > .ui-list-row:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    left: calc(0.875rem - 0.5px);
+    width: 1px;
+    background: var(--rail);
+    pointer-events: none;
+  }
+
+  .ui-list[data-variant="rail"] > .ui-list-row:not(:first-child)::before {
+    top: 0;
+    bottom: calc(50% + 0.875rem);
+  }
+
+  .ui-list[data-variant="rail"] > .ui-list-row:not(:last-child)::after {
+    top: calc(50% + 0.875rem);
+    bottom: 0;
+  }
+}

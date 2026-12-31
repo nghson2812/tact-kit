@@ -1,0 +1,38 @@
+{
+  "name": "@nghson/tact-motion",
+  "version": "0.1.0",
+  "description": "Brand-neutral spring-driven expressive dot controls for React.",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nghson2812/tact-kit.git",
+    "directory": "packages/tact-motion"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./styles.css": "./dist/styles.css"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": [
+    "*.css"
+  ],
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && cp src/styles.css dist/styles.css",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "tsx --test src/springs.test.ts"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  }
+}

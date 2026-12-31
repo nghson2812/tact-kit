@@ -1,0 +1,141 @@
+@layer components {
+  /* The primary capsule: a specular top edge and sapphire ambient glow. */
+  .tact-primary {
+    background-color: var(--primary-fill);
+    color: var(--primary-fill-foreground);
+    border: 1px solid var(--primary-fill-border);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 28%), 0 8px 20px -8px color-mix(in srgb, var(--primary-fill) 55%, transparent);
+  }
+  .tact-primary:hover {
+    background-color: color-mix(in srgb, var(--primary-fill) 86%, var(--foreground));
+  }
+  .tact-primary:active {
+    background-color: color-mix(in srgb, var(--primary-fill) 78%, var(--foreground));
+    box-shadow: inset 0 1px 3px rgb(0 0 0 / 22%);
+  }
+
+  /* Frosted glass for a secondary capsule: alpine white, or midnight in the dark. */
+  .tact-outline {
+    border: 1px solid var(--rim);
+    background-color: var(--glass);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 88%), var(--elevation-raised);
+    @variant dark {
+      box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%);
+    }
+  }
+  .tact-outline:hover {
+    border-color: var(--foreground);
+  }
+
+  /* Focus switch active sapphire registration */
+  [data-slot="focus-switch"][data-focus="on"] {
+    border-color: var(--primary);
+    background-color: var(--brand-muted);
+    color: var(--brand-muted-foreground);
+  }
+  [data-slot="focus-switch"][data-focus="on"]:hover {
+    background-color: var(--brand-muted);
+  }
+
+  /* Soft frosted dossier beams & telemetry band */
+  .tact-beam {
+    box-shadow: var(--elevation-raised);
+  }
+  .tact-beam-accent {
+    border-color: color-mix(in srgb, var(--primary) 38%, var(--border));
+  }
+  .tact-beam-clear {
+    border-color: color-mix(in srgb, var(--success) 35%, var(--border));
+  }
+  .tact-telemetry-band {
+    border: 1px solid var(--rim);
+    border-radius: var(--radius-surface-facing);
+    overflow: hidden;
+    box-shadow: var(--elevation-raised);
+  }
+
+  /* Floating ("fly") concentric pill mobile dock — aligns with curved phone corners */
+  .tabs[data-slot="dock"] {
+    background: var(--glass);
+    backdrop-filter: blur(18px) saturate(135%);
+    -webkit-backdrop-filter: blur(18px) saturate(135%);
+    border: 1px solid var(--rim);
+    border-radius: 9999px;
+    box-shadow: var(--elevation-float);
+  }
+  .tabs[data-slot="dock"] [data-active="true"] .nav-count {
+    background: var(--pill-active-foreground);
+    border-color: var(--pill-active-foreground);
+    color: var(--pill-active);
+  }
+
+  /* The toggle group and segmented tabs share a recessed capsule track. */
+  .ui-segments {
+    background-color: color-mix(in srgb, var(--secondary) 78%, transparent);
+    box-shadow: inset 0 1px 2px rgb(15 23 42 / 0.06), inset 0 0 0 1px var(--border);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    @variant dark {
+      background-color: var(--glass);
+      box-shadow: inset 0 0 0 1px var(--rim), inset 0 1px 0 rgb(255 255 255 / 10%);
+    }
+  }
+  .ui-segment {
+    border-color: transparent;
+  }
+  .ui-segment:is([data-state="on"], [data-state="active"]) {
+    border-color: transparent;
+    background-color: var(--pill-active);
+    color: var(--pill-active-foreground);
+    box-shadow: 0 2px 10px -2px color-mix(in srgb, var(--pill-active) 50%, transparent);
+  }
+
+  /* The switch reads these two colors for its checked track. */
+  .tact-switch {
+    --switch-track: var(--primary);
+    --switch-edge: var(--primary);
+    @variant dark {
+      --switch-track: color-mix(in srgb, var(--chart-1) 28%, transparent);
+      --switch-edge: color-mix(in srgb, var(--chart-1) 68%, transparent);
+    }
+  }
+  .ui-switch-thumb {
+    background-color: var(--input);
+    box-shadow: var(--elevation-raised);
+  }
+  .ui-switch-thumb[data-state="checked"] {
+    background-color: #fff;
+    @variant dark {
+      box-shadow: 0 0 8px color-mix(in srgb, #fff 55%, var(--chart-1)), 0 0 12px var(--chart-1);
+    }
+  }
+
+  /* A glowing status dot. Always put a word next to it. */
+  .tact-status-pip {
+    --status-pip: var(--muted-foreground);
+    display: inline-block;
+    width: 0.375rem;
+    height: 0.375rem;
+    flex: none;
+    border-radius: 9999px;
+    background-color: var(--status-pip);
+    box-shadow: 0 0 8px var(--status-pip);
+  }
+  .tact-status-pip[data-tone="success"] { --status-pip: var(--success); }
+  .tact-status-pip[data-tone="warning"] { --status-pip: var(--warning); }
+  .tact-status-pip[data-tone="error"] { --status-pip: var(--destructive); }
+  .tact-status-pip[data-tone="new"] { --status-pip: var(--chart-1); }
+  .tact-status-pip[data-tone="info"] { --status-pip: var(--info); }
+  .tact-status-pip[data-tone="neutral"] { --status-pip: var(--muted-foreground); }
+
+  @media (forced-colors: active) {
+    .tact-primary { border: 1px solid ButtonText; box-shadow: none; }
+    .ui-segment:is([data-state="on"], [data-state="active"]) { border-color: Highlight; }
+    [data-sidebar="menu-button"][data-active="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+    .ui-switch-thumb { forced-color-adjust: none; background-color: CanvasText; }
+    .ui-switch-thumb[data-state="checked"] { background-color: Highlight; box-shadow: none; }
+    .tact-status-pip { forced-color-adjust: none; background-color: CanvasText; box-shadow: none; }
+  }
+}
