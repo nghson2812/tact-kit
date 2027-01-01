@@ -36,6 +36,9 @@ class SkyScene extends Scene {
     this.stars = STARS.map(() => this.spring(dark ? 1 : 0, 300, 13));
     this.ink.feel(dark ? "sleep" : "normal");
   }
+  get slides() {
+    return !this.round;
+  }
   private side() {
     return this.round ? 26 : this.moon ? 78 : 26;
   }
@@ -97,7 +100,6 @@ class SkyScene extends Scene {
     this.ink.feel(this.moon ? (this.hover ? "wink" : "sleep") : "normal");
   }
   drag(x: number) {
-    if (this.round) return;
     this.dragging = true;
     this.flip(clamp(x, 26, 78) > 52);
   }

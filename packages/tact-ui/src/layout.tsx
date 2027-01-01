@@ -201,7 +201,7 @@ export function Field({ id, label, help, error, children, className }: {
  * of context, and right-aligned actions.
  */
 export function PageHeader({ title, eyebrow, context, actions, className }: {
-  title: string;
+  title: ReactNode;
   eyebrow?: ReactNode;
   context?: string;
   actions?: ReactNode;

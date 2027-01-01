@@ -188,7 +188,7 @@ export function TextField({ label, value, onValueChange, help, error, status: gi
       </div>
       {/* The help closes while the error opens, so the page below does not jump. */}
       {help && <div className="tm-entry-fold" data-open={!error} aria-hidden={Boolean(error) || undefined}><p id={`${key}-help`}>{help}</p></div>}
-      <div className="tm-entry-fold tm-entry-error" data-open={Boolean(error)} aria-live="polite"><p id={`${key}-error`}>{error ?? <span aria-hidden="true">{last.current}</span>}</p></div>
+      <div className="tm-entry-fold tm-entry-error" data-open={Boolean(error)}>{error ? <p key={error} id={`${key}-error`} role="alert">{error}</p> : <p aria-hidden="true">{last.current}</p>}</div>
     </div>
   );
 }

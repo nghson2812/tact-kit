@@ -127,6 +127,11 @@ export abstract class Scene {
     const resize = new ResizeObserver(measure);
     resize.observe(root);
     void document.fonts?.ready.then(() => this.live && measure());
+    // Without a face there is nothing that looks at the pointer or blinks.
+    if (!this.inks.length) return () => {
+      this.live = false;
+      resize.disconnect();
+    };
 
     const move = (event: PointerEvent) => {
       if (event.pointerType !== "mouse") return;

@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import * as controls from "./controls/index.ts";
 
-const { ActionButton, Checkbox, CopyButton, DayNightSwitch, DeleteButton, Disclosure, EmptyState, FileUpload, Heading, Highlight, LoadMoreButton, Loading, Notice, PasswordField, PlainSwitch, Progress, RollingText, SearchField, StatusBadge, Switch, Tabs, TextField, Toaster } = controls;
+const { ActionButton, Checkbox, CopyButton, DayNightSwitch, DeleteButton, Disclosure, EmptyState, FileUpload, FocusSwitch, Heading, Highlight, LoadMoreButton, Loading, Notice, PasswordField, PlainSwitch, Progress, RisingText, RollingText, SearchField, StatusBadge, Switch, Tabs, TextField, Toaster } = controls;
 void React;
 const none = () => {};
 
@@ -26,9 +26,11 @@ const samples = {
   TextField: [<TextField label="Email" value="a" onValueChange={none} error="Add an @ sign." />, /aria-invalid="true"[^>]*aria-describedby="[^"]+-error"/],
   StatusBadge: [<StatusBadge tone="success">Done</StatusBadge>, /data-tone="success".*Done/s],
   Heading: [<Heading dot>Good morning</Heading>, /<h1>.*Good.*morning/s],
+  RisingText: [<RisingText dot>Home</RisingText>, /tm-rising.*Home.*tm-heading-dot/s],
   RollingText: [<RollingText>{128}</RollingText>, /<span class="tm-sr">128<\/span>/],
   Highlight: [<Highlight>late</Highlight>, /<mark[^>]*>late/],
   DayNightSwitch: [<DayNightSwitch checked aria-label="Dark mode" />, /role="switch"[^>]*aria-checked="true"/],
+  FocusSwitch: [<FocusSwitch checked aria-label="Focus" />, /role="switch"[^>]*aria-checked="true"/],
   Switch: [<Switch checked aria-label="Daily summary" />, /role="switch"/],
   Tabs: [<Tabs label="Tasks" value="a" onValueChange={none} items={[{ value: "a", label: "A", panel: "One" }]} />, /role="tablist"/],
   Toaster: [<Toaster />, /aria-label="Messages"/],

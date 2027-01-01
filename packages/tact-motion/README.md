@@ -11,10 +11,10 @@ They do not wrap Tact UI controls. Use them beside each other.
 | Job | Controls |
 | --- | --- |
 | Act | `ActionButton`, `CopyButton`, `DeleteButton`, `LoadMoreButton` |
-| Choose | `Switch`, `PlainSwitch`, `DayNightSwitch`, `Checkbox`, `Tabs`, `Disclosure` |
+| Choose | `Switch`, `PlainSwitch`, `DayNightSwitch`, `FocusSwitch`, `Checkbox`, `Tabs`, `Disclosure` |
 | Enter | `TextField`, `SearchField`, `PasswordField`, `FileUpload` |
 | Tell | `StatusBadge`, `Progress`, `Loading`, `Notice`, `EmptyState`, `Toaster` with `toast` |
-| Write | `Heading`, `RollingText`, `Highlight` |
+| Write | `Heading`, `RisingText`, `RollingText`, `Highlight` |
 
 - `PlainSwitch`, `StatusBadge`, and the text parts have no face. Use them in lists and settings.
 - Ink shows in a `TextField` only while the field is active, or for a moment after an error.

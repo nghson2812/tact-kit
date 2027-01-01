@@ -1,5 +1,6 @@
 export { Switch } from "./switch.tsx";
 export { PlainSwitch } from "./plain-switch.tsx";
+export { FocusSwitch } from "./focus-switch.tsx";
 export { DayNightSwitch, type DayNightSwitchProps } from "./day-night-switch.tsx";
 export { CopyButton } from "./copy-button.tsx";
 export { DeleteButton } from "./delete-button.tsx";
@@ -18,4 +19,4 @@ export { EmptyState } from "./empty-state.tsx";
 export { Tabs, type TabItem } from "./tabs.tsx";
 export { Disclosure } from "./disclosure.tsx";
 export { FileUpload, type UploadFile } from "./file-upload.tsx";
-export { Heading, Highlight, RollingText, type HeadingProps } from "./text.tsx";
+export { Heading, Highlight, RisingText, RollingText, type HeadingProps } from "./text.tsx";

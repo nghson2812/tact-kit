@@ -3,6 +3,8 @@ import { useScene, type Scene, type Size } from "./scene.ts";
 
 /** What every switch on a track can do. */
 export type SwitchLike = Scene & {
+  /** False for a switch without a track. A finger that moves a little still taps it. */
+  readonly slides?: boolean;
   /** Where the thumb is now, in stage units. */
   readonly thumb: number;
   flip: (on: boolean) => void;
@@ -62,7 +64,7 @@ export function SwitchButton({ make, checked, defaultChecked = false, onCheckedC
       }}
       onPointerMove={(event) => {
         const start = press.current;
-        if (!start) return;
+        if (!start || scene.slides === false) return;
         const moved = event.clientX - start.x;
         if (Math.abs(moved) > 5) start.moved = true;
         if (start.moved) scene.drag(start.from + moved / scene.s);

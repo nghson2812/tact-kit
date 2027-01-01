@@ -30,28 +30,39 @@ export type HeadingProps = {
   className?: string;
 };
 
-/** The header of a page or a section. The words rise in order, and the drop lands after the last one. */
+/** The words of a heading. Words rise in order, and the drop lands after the last one. */
+function Words({ children, dot }: { children: string; dot: boolean }) {
+  const words = children.split(/\s+/).filter(Boolean);
+  const last = words.length - 1;
+  return words.map((word, i) => {
+    // The drop is the full stop that you see. The page text keeps the written one.
+    const stop = dot && i === last && word.endsWith(".");
+    const body = <span className="tm-heading-word"><span style={wait(words, i)}>{stop ? <>{word.slice(0, -1)}<span className="tm-heading-stop">.</span></> : word}</span></span>;
+    // The drop stays on the line of the last word.
+    return i === last
+      ? <span key={i} className="tm-heading-last">{body}{dot && <span className="tm-heading-dot" style={wait(words, i + 3)} aria-hidden="true" />}</span>
+      : <span key={i}>{body} </span>;
+  });
+}
+/** A long heading does not take longer than a short one. */
+const wait = (words: readonly string[], i: number) => ({ "--tm-wait": `${Math.round(i * Math.min(55, 330 / words.length))}ms` }) as CSSProperties;
+
+/** The movement of a heading inside a title that you have. It keeps the font of that title. */
+export function RisingText({ children, dot = false }: { children: string; dot?: boolean }) {
+  const [ref, seen] = useSeen<HTMLSpanElement>();
+  return <span ref={ref} className="tm tm-rising" data-seen={seen}><Words dot={dot}>{children}</Words></span>;
+}
+
+/** The header of a page or a section. */
 export function Heading({ children, level = 1, eyebrow, text, dot = false, className = "" }: HeadingProps) {
   const [ref, seen] = useSeen<HTMLElement>();
   const Tag = `h${level}` as const;
   const words = children.split(/\s+/).filter(Boolean);
-  // A long heading does not take longer than a short one.
-  const step = Math.min(55, 330 / words.length);
-  const wait = (i: number) => ({ "--tm-wait": `${Math.round(i * step)}ms` }) as CSSProperties;
-  const last = words.length - 1;
   return (
     <header ref={ref} className={`tm tm-heading ${className}`} data-level={level} data-seen={seen}>
       {eyebrow && <p className="tm-eyebrow">{eyebrow}</p>}
-      <Tag>
-        {words.map((word, i) => {
-          const body = <span className="tm-heading-word"><span style={wait(i)}>{word}</span></span>;
-          // The drop stays on the line of the last word.
-          return i === last
-            ? <span key={i} className="tm-heading-last">{body}{dot && <span className="tm-heading-dot" style={wait(i + 3)} aria-hidden="true" />}</span>
-            : <span key={i}>{body} </span>;
-        })}
-      </Tag>
-      {text && <p className="tm-heading-text" style={wait(last + 2)}>{text}</p>}
+      <Tag><Words dot={dot}>{children}</Words></Tag>
+      {text && <p className="tm-heading-text" style={wait(words, words.length + 1)}>{text}</p>}
     </header>
   );
 }
@@ -83,11 +94,12 @@ export function RollingText({ children, className = "" }: { children: string | n
   return (
     <span className={`tm tm-rolling ${className}`} data-down={shown.down}>
       <span className="tm-sr">{value}</span>
+      {/* The style sheet writes these characters, so the page has the text only once. */}
       <span aria-hidden="true">
         {shown.cells.map((cell) => (
           <span key={cell.key} className="tm-rolling-cell">
-            <span key={cell.turn} className={cell.before === undefined ? undefined : "tm-rolling-in"}>{cell.now}</span>
-            {cell.before !== undefined && <span key={`old ${cell.turn}`} className="tm-rolling-out">{cell.before}</span>}
+            <span key={cell.turn} data-text={cell.now} className={cell.before === undefined ? undefined : "tm-rolling-in"} />
+            {cell.before !== undefined && <span key={`old ${cell.turn}`} data-text={cell.before} className="tm-rolling-out" />}
           </span>
         ))}
       </span>
