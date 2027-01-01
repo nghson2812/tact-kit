@@ -11,7 +11,7 @@ They do not wrap Tact UI controls. Use them beside each other.
 | Job | Controls |
 | --- | --- |
 | Act | `ActionButton`, `CopyButton`, `DeleteButton`, `LoadMoreButton` |
-| Choose | `Switch`, `PlainSwitch`, `DayNightSwitch`, `FocusSwitch`, `Checkbox`, `Tabs`, `Disclosure` |
+| Choose | `Switch`, `PlainSwitch`, `DayNightSwitch`, `Checkbox`, `Tabs`, `Disclosure` |
 | Enter | `TextField`, `SearchField`, `PasswordField`, `FileUpload` |
 | Tell | `StatusBadge`, `Progress`, `Loading`, `Notice`, `EmptyState`, `Toaster` with `toast` |
 | Write | `Heading`, `RisingText`, `RollingText`, `Highlight` |
