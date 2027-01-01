@@ -20,12 +20,13 @@ class SwitchScene extends Scene {
   constructor() {
     super();
     this.ink.walls = [3, 101];
+    // He fills the track. A shadow would make the space below him look smaller.
+    this.ink.shadowY = -200;
   }
   init(on: boolean) {
     this.on = on;
     this.ink.x.t = on ? ON : OFF;
     this.ink.feel(on ? "normal" : "sleep");
-    if (!on) this.ink.squash.t = 0.08;
   }
 
   flip(on: boolean) {
@@ -65,7 +66,7 @@ class SwitchScene extends Scene {
     } else {
       ink.look(0, 0.5);
       ink.feel("drowsy");
-      ink.squash.t = 0.05;
+      ink.squash.t = 0;
       this.cue("nod", 0.4, () => {
         ink.feel("sleep");
         ink.tilt.t = -7;
@@ -112,7 +113,8 @@ class SwitchScene extends Scene {
     if (ink.mood === "wink") ink.lookAt(this.pointer);
     if (ink.mood === "sleep" && !this.quiet) {
       const fade = clamp(9 - (this.time - this.asleepAt));
-      ink.squash.t = 0.08 + 0.04 * fade * Math.sin((this.time - this.asleepAt) * 2.6);
+      // He breathes around his round shape, so the space to the border stays equal on all sides.
+      ink.squash.t = 0.022 * fade * Math.sin((this.time - this.asleepAt) * 2.6);
     }
   }
   protected override collide() {
