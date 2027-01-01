@@ -7,8 +7,8 @@
   --tm-text: 0.9375rem;
   --tm-field-text: 0.9375rem;
   /* Ink has the color of the page text, so he stays visible when he leaves his track. */
-  --tm-ink: var(--tact-motion-ink, var(--foreground));
-  --tm-eye: var(--tact-motion-ink-eyes, light-dark(var(--card), var(--background)));
+  --tm-ink: var(--tact-ink, var(--foreground));
+  --tm-eye: var(--tact-ink-eyes, light-dark(var(--card), var(--background)));
   --tm-track: light-dark(color-mix(in srgb, var(--secondary) 72%, var(--rule-strong)), color-mix(in srgb, var(--input) 38%, var(--card)));
   --tm-on-track: light-dark(var(--foreground), white);
   --tm-primary: light-dark(color-mix(in srgb, var(--primary-fill) 84%, white), color-mix(in srgb, var(--primary-fill) 92%, white));
