@@ -407,10 +407,58 @@ html[data-motion="reduced"] .tm-fold-caret { transition: none; }
 .tm-status-words > span { display: block; }
 .tm-status-old { position: absolute; inset: 0 auto auto 0; animation: tm-roll-out 240ms ease-in both; }
 .tm-status-new { animation: tm-roll-in 320ms 70ms cubic-bezier(0.2, 1.25, 0.4, 1) both; }
-@keyframes tm-roll-out { to { transform: translateY(-100%); opacity: 0; } }
-@keyframes tm-roll-in { from { transform: translateY(100%); opacity: 0; } }
+@keyframes tm-roll-out { to { transform: translateY(calc(-100% * var(--tm-roll, 1))); opacity: 0; } }
+@keyframes tm-roll-in { from { transform: translateY(calc(100% * var(--tm-roll, 1))); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .tm-status-orbit, .tm-spin { animation-duration: 3s !important; } .tm-status-new { animation: none; } .tm-entry-fold { transition: none; } }
 html[data-motion="reduced"] :is(.tm-status-orbit, .tm-spin) { animation-duration: 3s !important; }
+
+/* Headings and text. The size and the font come from the page when it sets --tm-heading-size and --font-display. */
+.tm-heading h1, .tm-heading h2, .tm-heading h3 { margin: 0; font-family: var(--font-display, var(--font-sans)); font-weight: 600; font-size: var(--tm-heading-size, clamp(1.875rem, 1.4rem + 2vw, 2.5rem)); line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance; }
+.tm-heading h2 { font-size: var(--tm-heading-size, 1.5rem); line-height: 1.25; letter-spacing: -0.015em; }
+.tm-heading h3 { font-size: var(--tm-heading-size, 1.125rem); line-height: 1.35; letter-spacing: -0.01em; }
+.tm-eyebrow { margin: 0 0 0.375rem; font-family: var(--font-sans); font-size: 0.8125rem; font-weight: 500; line-height: 1.4; color: var(--primary); }
+.tm-heading-text { margin: 0.5rem 0 0; max-width: 60ch; font-family: var(--font-sans); font-size: var(--tm-field-text); line-height: 1.55; color: var(--muted-foreground); text-wrap: pretty; }
+/* The mask has room for the tails of letters such as g and for marks such as in Vietnamese. */
+.tm-heading-word { display: inline-block; overflow: hidden; vertical-align: top; padding: 0.14em 0.04em 0.2em; margin: -0.14em -0.04em -0.2em; }
+.tm-heading-word > span { display: inline-block; }
+.tm-heading-last { white-space: nowrap; }
+.tm-heading-dot { display: inline-block; width: 0.2em; height: 0.2em; margin-left: 0.09em; border-radius: 50%; background: var(--primary); transform-origin: 50% 100%; }
+.tm-rolling { font-variant-numeric: tabular-nums; }
+.tm-rolling-cell { position: relative; display: inline-block; overflow: hidden; vertical-align: bottom; white-space: pre; }
+.tm-rolling-cell > span { display: inline-block; }
+.tm-rolling-out { position: absolute; inset: 0 auto auto 0; }
+.tm-highlight { --tm-mark: var(--primary); color: inherit; padding: 0 0.1em; margin: 0 -0.1em; background: linear-gradient(color-mix(in srgb, var(--tm-mark) 26%, transparent) 0 0) 0 88% / 100% 42% no-repeat; border-radius: 0.15em; }
+.tm-highlight[data-tone="success"] { --tm-mark: var(--success); } .tm-highlight[data-tone="warning"] { --tm-mark: var(--warning); }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="reduced"]) {
+    .tm-heading[data-seen="false"] :is(.tm-heading-word > span, .tm-heading-dot, .tm-heading-text, .tm-eyebrow) { opacity: 0; }
+    .tm-heading[data-seen="true"] {
+      .tm-heading-word > span { animation: tm-rise 560ms var(--tm-wait) cubic-bezier(0.2, 1.15, 0.35, 1) both; }
+      .tm-heading-dot { animation: tm-drip 620ms var(--tm-wait) both; }
+      .tm-heading-text { animation: tm-settle 420ms var(--tm-wait) ease-out both; }
+      .tm-eyebrow { animation: tm-settle 320ms ease-out both; }
+    }
+    .tm-rolling-in { animation: tm-roll-in 380ms cubic-bezier(0.2, 1.2, 0.4, 1) both; }
+    .tm-rolling-out { animation: tm-roll-out 260ms ease-in both; }
+    .tm-rolling[data-down="true"] :is(.tm-rolling-in, .tm-rolling-out) { --tm-roll: -1; }
+    .tm-highlight { transition: background-size 620ms 180ms cubic-bezier(0.3, 0.7, 0.2, 1); }
+    .tm-highlight[data-seen="false"] { background-size: 0 42%; }
+  }
+}
+@media (prefers-reduced-motion: reduce) { .tm-rolling-out { display: none; } }
+html[data-motion="reduced"] .tm-rolling-out { display: none; }
+@keyframes tm-rise { from { transform: translateY(105%) rotate(4deg); } }
+@keyframes tm-settle { from { opacity: 0; transform: translateY(6px); } }
+/* A fall, a flat landing, a small jump, and rest. */
+@keyframes tm-drip {
+  0% { opacity: 0; transform: translateY(-4.5em) scale(0.8, 1.35); animation-timing-function: ease-in; }
+  12% { opacity: 1; }
+  44% { transform: translateY(0) scale(0.85, 1.25); }
+  52% { transform: translateY(0) scale(1.6, 0.5); animation-timing-function: ease-out; }
+  72% { transform: translateY(-0.5em) scale(0.92, 1.1); animation-timing-function: ease-in; }
+  88% { transform: translateY(0) scale(1.22, 0.8); }
+  100% { transform: none; }
+}
 
 @media (forced-colors: active) {
   .tm-switch, .tm-button, .tm-plain-switch, .tm-sky, .tm-field, .tm-box { border: 1px solid ButtonText; }

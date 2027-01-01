@@ -18,3 +18,4 @@ export { EmptyState } from "./empty-state.tsx";
 export { Tabs, type TabItem } from "./tabs.tsx";
 export { Disclosure } from "./disclosure.tsx";
 export { FileUpload, type UploadFile } from "./file-upload.tsx";
+export { Heading, Highlight, RollingText, type HeadingProps } from "./text.tsx";

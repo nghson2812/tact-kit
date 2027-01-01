@@ -5,15 +5,19 @@ It has no Tailwind, Radix, or application dependencies.
 
 ## Ink controls
 
-Tact Motion is a sibling of Tact UI. `@tact-kit/motion/controls` has sixteen complete controls that a small character, Ink, operates.
+Tact Motion is a sibling of Tact UI. `@tact-kit/motion/controls` has complete controls. A small character, Ink, operates most of them.
 They do not wrap Tact UI controls. Use them beside each other.
 
 | Job | Controls |
 | --- | --- |
 | Act | `ActionButton`, `CopyButton`, `DeleteButton`, `LoadMoreButton` |
-| Choose | `Switch`, `Checkbox`, `Tabs`, `Disclosure` |
-| Enter | `SearchField`, `PasswordField`, `FileUpload` |
-| Tell | `Progress`, `Loading`, `Notice`, `EmptyState`, `Toaster` with `toast` |
+| Choose | `Switch`, `PlainSwitch`, `DayNightSwitch`, `Checkbox`, `Tabs`, `Disclosure` |
+| Enter | `TextField`, `SearchField`, `PasswordField`, `FileUpload` |
+| Tell | `StatusBadge`, `Progress`, `Loading`, `Notice`, `EmptyState`, `Toaster` with `toast` |
+| Write | `Heading`, `RollingText`, `Highlight` |
+
+- `PlainSwitch`, `StatusBadge`, and the text parts have no face. Use them in lists and settings.
+- Ink shows in a `TextField` only while the field is active, or for a moment after an error.
 
 ```tsx
 import { Switch } from "@tact-kit/motion/controls";
