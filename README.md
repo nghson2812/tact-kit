@@ -4,8 +4,8 @@ Calm, tactile, brand-neutral React UI packages designed for reuse across project
 
 | Package | Version | Purpose | Distribution |
 | --- | --- | --- | --- |
-| **`@tact-kit/ui`** | `0.3.0` | Radix UI + Tailwind CSS v4 primitives and patterns | npm package **and** shadcn-compatible registry |
-| **`@tact-kit/motion`** | `0.3.0` | Spring-driven dot controls and sixteen complete Ink controls (React peer only) | npm package |
+| **`@tact-kit/ui`** | `0.4.0` | Radix UI + Tailwind CSS v4 primitives and patterns | npm package **and** shadcn-compatible registry |
+| **`@tact-kit/motion`** | `0.4.0` | Spring-driven dot controls and sixteen complete Ink controls (React peer only) | npm package |
 
 ## Install full packages (npm)
 
