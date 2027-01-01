@@ -87,7 +87,8 @@ export function StatusBadge({ tone = "neutral", children, className = "", ...pro
     if (last.current.words !== words) {
       const from = node.style.width ? node.offsetWidth : width.current;
       node.style.width = "";
-      if (!prefersReduced()) {
+      // A hidden badge runs no animation, so its old word would stay.
+      if (!prefersReduced() && node.offsetWidth) {
         scene.resize(from, node.offsetWidth);
         setOld(last.current);
       }

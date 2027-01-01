@@ -1,5 +1,5 @@
 /** Scene: one control's private stage. It owns springs, cues and the drawing loop. */
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { FIXED_DT, clamp, createSpring, isSpringSettled, mix, smoothstep, snapSpring, stepSpring, type Spring } from "../springs.ts";
 import { wakeScheduler } from "../scheduler.ts";
 import type { Ink } from "./ink.tsx";
@@ -171,4 +171,32 @@ export function useScene<E extends HTMLElement, S extends Scene>(make: () => S) 
   const [scene] = useState(make);
   useLayoutEffect(() => (root.current ? scene.mount(root.current) : undefined), [scene]);
   return [root, scene] as const;
+}
+
+/** A finish that is never drawn, for example in a hidden tab, ends after this time. */
+const UNSEEN_MS = 4000;
+
+/**
+ * The end of a result that the owner must see. `wait` gives a promise and `end` keeps it.
+ * A hidden tab or a control that leaves the page never blocks the caller.
+ */
+export function useFinish() {
+  const [finish] = useState(() => {
+    let timer = 0;
+    let resolve = () => {};
+    const end = () => {
+      clearTimeout(timer);
+      resolve();
+    };
+    const wait = () => {
+      clearTimeout(timer);
+      return new Promise<void>((done) => {
+        resolve = done;
+        timer = window.setTimeout(end, UNSEEN_MS);
+      });
+    };
+    return { wait, end };
+  });
+  useEffect(() => finish.end, [finish]);
+  return finish;
 }

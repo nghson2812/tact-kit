@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef } from "react";
 import { Ink, InkShape } from "./ink.tsx";
-import { Scene, clamp, mix, snapSpring, tune, useScene, type Size } from "./scene.ts";
+import { Scene, clamp, mix, snapSpring, tune, useFinish, useScene, type Size } from "./scene.ts";
 import { Boot, place } from "./things.tsx";
 
 const HOME = 22;
@@ -41,6 +41,8 @@ class LoadMoreScene extends Scene {
   private notesAt = -9;
   private splashAt = -9;
   private partyAt = -9;
+  /** The catch was on screen. */
+  onSeen = () => {};
 
   constructor(end: boolean, online: boolean) {
     super();
@@ -169,6 +171,8 @@ class LoadMoreScene extends Scene {
       ink.look(0.4, -0.8);
     });
     this.cue("close", 0.95, () => (this.open.t = 0));
+    // The notes are gone, the hole is closed, and he stands still again.
+    this.cue("seen", 1.45, () => this.onSeen());
     this.calm(1.5);
   }
   private catchBoot() {
@@ -201,6 +205,7 @@ class LoadMoreScene extends Scene {
     ink.kick(11);
     ink.look(0, 0);
     ink.feel("strain");
+    this.cue("seen", 0.75, () => this.onSeen());
     this.cue("proud", 0.2, () => {
       ink.feel("joy");
       ink.y.d = -300;
@@ -218,6 +223,7 @@ class LoadMoreScene extends Scene {
     ink.look(0, 0);
     ink.tilt.d = -420;
     this.cue("letgo", 0.6, () => {
+      this.onSeen();
       this.rod.t = 0;
       this.open.t = 0;
     });
@@ -246,6 +252,7 @@ class LoadMoreScene extends Scene {
         this.hat.t = this.haul === "end" ? 1 : 0;
         this.phase = "rest";
         ink.feel(this.haul === "failed" ? "sad" : "normal");
+        this.onSeen();
       } else this.pull();
     }
     if (this.phase === "rest") {
@@ -326,6 +333,11 @@ class LoadMoreScene extends Scene {
 export type LoadMoreButtonProps = {
   loading: boolean;
   onLoad: () => void;
+  /**
+   * The catch is over after a load. Add the new rows here, not before. New rows push the
+   * button down, so earlier rows hide the catch.
+   */
+  onFinished?: () => void;
   online?: boolean;
   /** The last load failed. The next press tries again. */
   failed?: boolean;
@@ -336,13 +348,24 @@ export type LoadMoreButtonProps = {
   className?: string;
 };
 
-export function LoadMoreButton({ loading, onLoad, online = true, failed = false, end = false, labels, size = "default", className = "" }: LoadMoreButtonProps) {
+export function LoadMoreButton({ loading, onLoad, onFinished, online = true, failed = false, end = false, labels, size = "default", className = "" }: LoadMoreButtonProps) {
   const [root, scene] = useScene<HTMLButtonElement, LoadMoreScene>(() => new LoadMoreScene(end, online));
   const clip = useId();
   const was = useRef(false);
+  const seen = useFinish();
+  const finished = useRef(onFinished);
+  useEffect(() => {
+    finished.current = onFinished;
+  });
+  useEffect(() => {
+    scene.onSeen = seen.end;
+  }, [scene, seen]);
   useEffect(() => {
     if (loading && !was.current) scene.begin();
-    else if (!loading && was.current) scene.finish(failed ? "failed" : end ? "end" : "more");
+    else if (!loading && was.current) {
+      void seen.wait().then(() => finished.current?.());
+      scene.finish(failed ? "failed" : end ? "end" : "more");
+    }
     else if (!loading) scene.reset(end);
     was.current = loading;
   }, [scene, loading, failed, end]);
