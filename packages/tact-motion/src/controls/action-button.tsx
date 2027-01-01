@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { Ink, InkShape, Sweat, drawSweat } from "./ink.tsx";
-import { Scene, clamp, mix, snapSpring, useScene, type Size } from "./scene.ts";
+import { Scene, clamp, mix, snapSpring, useFinish, useScene, type Size } from "./scene.ts";
 import { Sparkles, Stamp, drawSparkles, drawStamp, place } from "./things.tsx";
 
 const HOME = 26;
@@ -32,6 +32,10 @@ class ActionScene extends Scene {
   private breakAt = -9;
   private breakX = HOME;
   onHome = () => {};
+  /** The printed word and the jump home were on screen. */
+  onSeen = () => {};
+  /** The work after the finish still runs, so the printed word stays. */
+  held = false;
 
   private jump(to: number, high: number, time: number, land: () => void, hang = 1) {
     if (this.quiet) {
@@ -112,6 +116,7 @@ class ActionScene extends Scene {
         this.jump(HOME, 24, 0.46, () => {
           ink.kick(7);
           this.sparkAt = this.time;
+          this.cue("seen", 0.5, () => this.onSeen());
         });
         this.rest(2.5);
       });
@@ -152,6 +157,7 @@ class ActionScene extends Scene {
   }
   private rest(delay: number) {
     this.cue("rest", delay, () => {
+      if (this.held) return this.rest(0.3);
       this.phase = "home";
       this.face = "idle";
       this.from = HOME;
@@ -174,7 +180,10 @@ class ActionScene extends Scene {
       ink.r.t = 21;
       this.show(this.result ? "done" : "failed");
       ink.feel(this.result ? "joy" : "sad");
-      if (this.result) this.rest(2.5);
+      if (this.result) {
+        this.cue("seen", 0.6, () => this.onSeen());
+        this.rest(2.5);
+      }
     }
     if (hop) {
       hop.t += dt;
@@ -240,8 +249,12 @@ class ActionScene extends Scene {
 
 export type ActionButtonProps = Omit<ComponentProps<"button">, "onClick"> & {
   children: ReactNode;
-  /** Return a promise. A rejection shows the failure. */
-  onAction: () => Promise<unknown>;
+  /**
+   * Return a promise. A rejection shows the failure.
+   * When the action closes the view of the button, wait for `finish()` first. It shows the
+   * success and resolves when the person has seen it.
+   */
+  onAction: (finish: () => Promise<void>) => Promise<unknown>;
   workingLabel?: string;
   doneLabel?: string;
   failedLabel?: string;
@@ -260,24 +273,39 @@ export function ActionButton({
 }: ActionButtonProps) {
   const [state, setState] = useState<Face>("idle");
   const [root, scene] = useScene<HTMLButtonElement, ActionScene>(() => new ActionScene());
+  const seen = useFinish();
   const busy = useRef(false);
   useEffect(() => {
     scene.onHome = () => setState((now) => (now === "done" ? "idle" : now));
-  }, [scene]);
+    scene.onSeen = seen.end;
+  }, [scene, seen]);
   const onClick = async () => {
     if (busy.current) return;
     busy.current = true;
     setState("working");
     scene.begin();
-    let ok = true;
+    let shown: Promise<void> | undefined;
+    const finish = () => {
+      if (!shown) {
+        shown = seen.wait();
+        scene.finish(true);
+        setState("done");
+      }
+      return shown;
+    };
+    scene.held = true;
     try {
-      await onAction();
+      await onAction(finish);
+      await finish();
     } catch {
-      ok = false;
+      // The success is already on the button, so a later error does not change it.
+      if (!shown) {
+        scene.finish(false);
+        setState("failed");
+      }
     }
+    scene.held = false;
     busy.current = false;
-    scene.finish(ok);
-    setState(ok ? "done" : "failed");
   };
   const words = { idle: children, working: workingLabel, done: doneLabel, failed: failedLabel };
   return (
