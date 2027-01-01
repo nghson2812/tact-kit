@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import * as controls from "./controls/index.ts";
 
-const { ActionButton, BedtimeSwitch, Checkbox, CopyButton, DayNightSwitch, DeleteButton, Disclosure, EmptyState, FileUpload, LoadMoreButton, Loading, Notice, PasswordField, PlainSwitch, Progress, SearchField, Switch, Tabs, Toaster } = controls;
+const { ActionButton, Checkbox, CopyButton, DayNightSwitch, DeleteButton, Disclosure, EmptyState, FileUpload, LoadMoreButton, Loading, Notice, PasswordField, PlainSwitch, Progress, SearchField, Switch, Tabs, Toaster } = controls;
 void React;
 const none = () => {};
 
@@ -23,7 +23,6 @@ const samples = {
   Progress: [<Progress label="Import" value={40} />, /role="progressbar"[^>]*aria-valuenow="40"|aria-valuenow="40"[^>]*role="progressbar"/],
   SearchField: [<SearchField label="Search notes" value="" onValueChange={none} />, /Search notes/],
   PlainSwitch: [<PlainSwitch checked aria-label="Daily summary" />, /role="switch"/],
-  BedtimeSwitch: [<BedtimeSwitch checked aria-label="Dark mode" />, /role="switch"[^>]*aria-checked="true"/],
   DayNightSwitch: [<DayNightSwitch checked aria-label="Dark mode" />, /role="switch"[^>]*aria-checked="true"/],
   Switch: [<Switch checked aria-label="Daily summary" />, /role="switch"/],
   Tabs: [<Tabs label="Tasks" value="a" onValueChange={none} items={[{ value: "a", label: "A", panel: "One" }]} />, /role="tablist"/],

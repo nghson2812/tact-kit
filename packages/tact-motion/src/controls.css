@@ -87,26 +87,6 @@
 .tm-sky[aria-checked="true"] .tm-hill-far { fill: #2b3a6b; }
 .tm-sky[aria-checked="true"] .tm-hill { fill: #202c57; }
 
-/* The same window with a bedroom in it. Ink keeps his own colors, and the blanket has the color of the site. */
-.tm-room-day { fill: #fbe3b4; }
-.tm-room-sun { fill: #ffb72b; }
-.tm-room-moon { fill: #fff3c4; }
-.tm-floor { fill: #d9a871; transition: fill 420ms; }
-.tm-wood-dark { fill: #a8703f; transition: fill 420ms; }
-.tm-pillow { fill: white; stroke: rgb(5 12 30 / 0.12); stroke-width: 1; }
-.tm-mattress { fill: #f4f6fc; }
-.tm-blanket { fill: var(--primary-fill); }
-.tm-cuff { fill: none; stroke: color-mix(in srgb, var(--primary-fill) 30%, white); stroke-width: 4.5; stroke-linecap: round; }
-.tm-z { fill: none; stroke: #fff3c4; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-.tm-bedtime .tm-ink { fill: #0b1222; transition: fill 140ms 60ms; }
-.tm-bedtime .tm-eye { stroke: white; transition: stroke 140ms 60ms; }
-.tm-bedtime[aria-checked="true"] .tm-ink { fill: #f1f5f9; }
-.tm-bedtime[aria-checked="true"] .tm-eye { stroke: #0b1222; }
-.tm-bedtime[aria-checked="true"] .tm-floor { fill: #2b3a6b; }
-.tm-bedtime[aria-checked="true"] .tm-wood-dark { fill: #6b4f5b; }
-.tm-bedtime[aria-checked="true"] .tm-pillow { fill: #c3cbe6; }
-.tm-bedtime[aria-checked="true"] .tm-mattress { fill: #aab4d6; }
-
 .tm-fill { position: absolute; inset: 0; border-radius: inherit; background: var(--tm-primary); box-shadow: var(--tm-lit); }
 .tm-fill-danger { background: light-dark(color-mix(in srgb, var(--destructive) 88%, white), var(--destructive)); }
 .tm-copy { padding: 0 calc(57 * var(--tm-u)); }
