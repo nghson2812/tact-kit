@@ -116,7 +116,7 @@ class PillScene extends TabRow {
     super(chosen);
     this.ink.grounded = false;
     // He is the tab himself, so he has no shadow.
-    this.ink.shadowY = -200;
+    this.ink.shadow = false;
   }
 
   choose(index: number) {
@@ -308,7 +308,7 @@ class LineScene extends TabRow {
   constructor(chosen: number) {
     super(chosen);
     this.ink.grounded = true;
-    this.ink.shadowY = -200;
+    this.ink.shadow = false;
   }
   private home(index: number) {
     return this.place(index)[0] + this.pad + BALL;

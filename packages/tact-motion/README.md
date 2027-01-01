@@ -5,15 +5,19 @@ It has no Tailwind, Radix, or application dependencies.
 
 ## Ink controls
 
-Tact Motion is a sibling of Tact UI. `@tact-kit/motion/controls` has sixteen complete controls that a small character, Ink, operates.
+Tact Motion is a sibling of Tact UI. `@tact-kit/motion/controls` has complete controls. A small character, Ink, operates most of them.
 They do not wrap Tact UI controls. Use them beside each other.
 
 | Job | Controls |
 | --- | --- |
 | Act | `ActionButton`, `CopyButton`, `DeleteButton`, `LoadMoreButton` |
-| Choose | `Switch`, `Checkbox`, `Tabs`, `Disclosure` |
-| Enter | `SearchField`, `PasswordField`, `FileUpload` |
-| Tell | `Progress`, `Loading`, `Notice`, `EmptyState`, `Toaster` with `toast` |
+| Choose | `Switch`, `PlainSwitch`, `DayNightSwitch`, `Checkbox`, `Tabs`, `Disclosure` |
+| Enter | `TextField`, `SearchField`, `PasswordField`, `FileUpload` |
+| Tell | `StatusBadge`, `Progress`, `Loading`, `Notice`, `EmptyState`, `Toaster` with `toast` |
+| Write | `Heading`, `RisingText`, `RollingText`, `Highlight` |
+
+- `PlainSwitch`, `StatusBadge`, and the text parts have no face. Use them in lists and settings.
+- Ink shows in a `TextField` only while the field is active, or for a moment after an error.
 
 ```tsx
 import { Switch } from "@tact-kit/motion/controls";
@@ -26,7 +30,7 @@ import "@tact-kit/motion/controls.css";
 - Set `color-scheme` to `light` or `dark`. The style sheet uses `light-dark()` and relative colors, so it needs a browser from 2024 or later.
 - The default size is as tall as a Tact UI control: 32px for a desktop mouse and 44px for touch. `size="large"` is 52px.
 - `Tabs` has two looks. The default is a round row. `variant="underline"` has no border and puts Ink on the line. An item can have a `count` and an `href`.
-- Ink has the color of the page text. Give `Tabs` the prop `tone="primary"` to use the main color of the site. For another color, set `--tact-motion-ink` and `--tact-motion-ink-eyes` on a container.
+- Ink has the color of the page text. Give `Tabs` the prop `tone="primary"` to use the main color of the site. For another color, set `--tact-ink` and `--tact-ink-eyes` on a container.
 - State changes at once. The movement follows and never delays the result.
 - Reduced motion shows the final pose directly. `data-motion="reduced"` on `<html>` does the same.
 - A control at rest uses no animation frames between blinks.

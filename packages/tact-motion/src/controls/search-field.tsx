@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ComponentProps } from "react";
+import { caretX } from "./caret.ts";
 import { Ink, InkShape } from "./ink.tsx";
 import { FoundNote, Magnifier, Sparkles, drawSparkles, place } from "./things.tsx";
 import { Scene, clamp, prefersReduced, smoothstep, snapSpring, tune, useScene, type Size } from "./scene.ts";
@@ -245,13 +246,6 @@ type SearchFieldProps = Omit<ComponentProps<"input">, "value" | "onChange" | "si
   message?: string;
   size?: Size;
 };
-
-const ruler = typeof document === "undefined" ? null : document.createElement("canvas").getContext("2d");
-function caretX(input: HTMLInputElement) {
-  if (!ruler) return 0;
-  ruler.font = getComputedStyle(input).font;
-  return ruler.measureText(input.value.slice(0, input.selectionStart ?? input.value.length)).width - input.scrollLeft;
-}
 
 export function SearchField({ label, value, onValueChange, status = "idle", message, count, size: scale = "default", className = "", id, onFocus, onBlur, ...props }: SearchFieldProps) {
   const auto = useId();
