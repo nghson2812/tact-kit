@@ -25,6 +25,8 @@ import "@tact-kit/motion/controls.css";
 - The controls use the Tact UI theme variables, such as `--foreground`, `--card`, `--primary-fill`, `--radius-pill`, and `--font-sans`. Define the same variables that Tact UI needs.
 - Set `color-scheme` to `light` or `dark`. The style sheet uses `light-dark()` and relative colors, so it needs a browser from 2024 or later.
 - The default size is as tall as a Tact UI control: 32px for a desktop mouse and 44px for touch. `size="large"` is 52px.
+- `Tabs` has two looks. The default is a round row. `variant="underline"` has no border and puts Ink on the line. An item can have a `count` and an `href`.
+- Ink has the color of the page text. Give `Tabs` the prop `tone="primary"` to use the main color of the site. For another color, set `--tact-motion-ink` and `--tact-motion-ink-eyes` on a container.
 - State changes at once. The movement follows and never delays the result.
 - Reduced motion shows the final pose directly. `data-motion="reduced"` on `<html>` does the same.
 - A control at rest uses no animation frames between blinks.

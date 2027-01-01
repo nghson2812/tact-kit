@@ -35,3 +35,16 @@ test("every exported control has a sample", () => {
   const names = Object.keys(controls).filter((name) => /^[A-Z]/.test(name)).sort();
   assert.deepEqual(names, Object.keys(samples).sort());
 });
+
+test("tabs can have the main color of the site", () => {
+  const html = renderToStaticMarkup(<Tabs label="Tasks" tone="primary" value="a" onValueChange={none} items={[{ value: "a", label: "Today" }]} />);
+  assert.match(html, /data-tone="primary"/);
+});
+
+test("underline tabs show a count and keep a link address", () => {
+  const html = renderToStaticMarkup(<Tabs label="Tasks" variant="underline" value="a" onValueChange={none} items={[{ value: "a", label: "Today", count: 3, href: "/tasks" }, { value: "b", label: "All" }]} />);
+  assert.match(html, /data-variant="underline"/);
+  assert.match(html, /data-tone="ink"/);
+  assert.match(html, /<a role="tab"[^>]*href="\/tasks"[^>]*aria-current="page"/);
+  assert.match(html, /Today <span class="tm-tab-count">3<\/span>/);
+});
