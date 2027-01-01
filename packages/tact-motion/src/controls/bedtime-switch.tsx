@@ -4,7 +4,7 @@ import { SwitchButton, type SwitchProps } from "./switch-button.tsx";
 
 const R = 14;
 /** Where he stands by day, and where he lies at night. */
-const WIDE = { day: [24, 31], night: [79, 26.5] } as const;
+const WIDE = { day: [24, 31], night: [79, 25] } as const;
 const ROUND = { day: [26, 22], night: [26, 27] } as const;
 const STARS = [[40, 11, 1.6], [12, 27, 1.1], [52, 23, 1.2]] as const;
 const STARS_ROUND = [[23, 6, 1.1], [7.5, 26, 1.1], [46, 23, 1]] as const;
@@ -38,7 +38,7 @@ class BedScene extends Scene {
     if (dark) this.ink.tilt.t = this.tilt;
   }
   private get tilt() {
-    return this.round ? 0 : 9;
+    return this.round ? 0 : 5;
   }
   get thumb() {
     return this.round ? 26 : this.ink.x.v;
@@ -162,7 +162,7 @@ class BedScene extends Scene {
       cuff.setAttribute("d", top);
     } else {
       const edge = mix(59, 93.5, c);
-      const y = mix(34.5, 30, clamp(c, 0, 1.2)) + breath + sag;
+      const y = mix(34.5, 30.5, clamp(c, 0, 1.2)) + breath + sag;
       const foot = mix(35, 37, c) + sag;
       const up = mix(48, 60, c);
       blanket.setAttribute("d", `M44 47V${f(foot + 3)}Q44 ${f(foot)} 47 ${f(foot)}C${f(up)} ${f(foot)} ${f(up + 1)} ${f(y)} ${f(mix(54, 71, c))} ${f(y)}H${f(edge - 2)}Q${f(edge + 1)} ${f(y)} ${f(edge + 1)} ${f(y + 3)}V47Z`);
