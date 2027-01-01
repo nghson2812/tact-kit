@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type ComponentProps, type PointerEvent } from "react";
 import { Ink, InkShape } from "./ink.tsx";
-import { Scene, clamp, smoothstep, tune, useScene, type Size } from "./scene.ts";
+import { Scene, clamp, smoothstep, tune } from "./scene.ts";
+import { SwitchButton, type SwitchProps } from "./switch-button.tsx";
 
 const OFF = 26;
 const ON = 78;
@@ -8,6 +8,9 @@ const ON = 78;
 /** Off: Ink naps. On: he throws himself across, hits the wall and stays awake. */
 class SwitchScene extends Scene {
   ink = new Ink(this, "ink", OFF, 26, 21);
+  get thumb() {
+    return this.ink.x.v;
+  }
   on = false;
   hover = false;
   dragging = false;
@@ -131,74 +134,19 @@ class SwitchScene extends Scene {
   }
 }
 
-type SwitchProps = Omit<ComponentProps<"button">, "onChange" | "value"> & {
-  checked?: boolean;
-  defaultChecked?: boolean;
-  onCheckedChange?: (checked: boolean) => void;
-  /** With a name, the switch sends its value in a form. */
-  value?: string;
-  size?: Size;
-};
-
-export function Switch({ checked, defaultChecked = false, onCheckedChange, className = "", name, value = "on", size = "default", ...props }: SwitchProps) {
-  const [own, setOwn] = useState(defaultChecked);
-  const on = checked ?? own;
-  const [root, scene] = useScene<HTMLButtonElement, SwitchScene>(() => {
-    const made = new SwitchScene();
-    made.init(on);
-    return made;
-  });
-  const press = useRef<{ x: number; from: number; moved: boolean } | null>(null);
-  const skipClick = useRef(false);
-  useEffect(() => scene.flip(on), [on, scene]);
-
-  const change = (next: boolean) => {
-    if (next === on) return;
-    if (checked === undefined) setOwn(next);
-    onCheckedChange?.(next);
-  };
-  const drop = () => {
-    if (press.current?.moved) {
-      skipClick.current = true;
-      setTimeout(() => (skipClick.current = false));
-      change(scene.release());
-    }
-    press.current = null;
-  };
+export function Switch({ size = "default", className = "", ...props }: SwitchProps) {
   return (
-    <button
-      {...props}
-      ref={root}
-      type="button"
-      role="switch"
-      aria-checked={on}
-      data-size={size}
-      className={`tm tm-switch ${className}`}
-      onClick={() => !skipClick.current && change(!on)}
-      onPointerDown={(event: PointerEvent<HTMLButtonElement>) => {
-        if (event.button !== 0 || !event.isPrimary) return;
-        press.current = { x: event.clientX, from: scene.ink.x.v, moved: false };
-        event.currentTarget.setPointerCapture(event.pointerId);
-      }}
-      onPointerMove={(event) => {
-        const start = press.current;
-        if (!start) return;
-        const moved = event.clientX - start.x;
-        if (Math.abs(moved) > 5) start.moved = true;
-        if (start.moved) scene.drag(start.from + moved / scene.s);
-      }}
-      onPointerUp={drop}
-      onPointerCancel={drop}
-      onPointerEnter={(event) => event.pointerType === "mouse" && scene.point(true)}
-      onPointerLeave={() => scene.point(false)}
-    >
+    <SwitchButton {...props} data-size={size} className={`tm-switch ${className}`} make={(on) => {
+      const scene = new SwitchScene();
+      scene.init(on);
+      return scene;
+    }}>
       <svg className="tm-stage" aria-hidden="true">
         <rect data-p="fill" className="tm-fill-primary" height="52" rx="26" />
         <path data-p="off" className="tm-mark" d="M70 26h14" />
         <circle data-p="onmark" className="tm-mark tm-mark-on" cx="27" cy="26" r="5.5" />
         <InkShape name="ink" />
       </svg>
-      {name && <input type="hidden" name={name} value={value} disabled={!on} />}
-    </button>
+    </SwitchButton>
   );
 }

@@ -1,4 +1,6 @@
 export { Switch } from "./switch.tsx";
+export { PlainSwitch } from "./plain-switch.tsx";
+export { DayNightSwitch, type DayNightSwitchProps } from "./day-night-switch.tsx";
 export { CopyButton } from "./copy-button.tsx";
 export { DeleteButton } from "./delete-button.tsx";
 export { SearchField, type SearchStatus } from "./search-field.tsx";
