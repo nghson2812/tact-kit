@@ -21,7 +21,7 @@ class SwitchScene extends Scene {
     super();
     this.ink.walls = [3, 101];
     // He fills the track. A shadow would make the space below him look smaller.
-    this.ink.shadowY = -200;
+    this.ink.shadow = false;
   }
   init(on: boolean) {
     this.on = on;

@@ -63,6 +63,8 @@ export class Ink {
   walls: readonly [number, number] = [-Infinity, Infinity];
   grounded = true;
   shadowY = 0;
+  /** False for a body that is part of its control, or that hangs over an edge. */
+  shadow = true;
   shake = 0;
   /** Where the body was drawn last. Things that Ink holds follow it. */
   readonly at = { x: 0, y: 0, eyeX: 0, eyeY: 0 };
@@ -167,6 +169,7 @@ export class Ink {
       "transform",
       `translate(${n(x)} ${n(y)}) rotate(${h}) scale(${long.toFixed(3)} ${(1 / long).toFixed(3)}) rotate(${n(-this.heading)}) scale(${(wide * scale).toFixed(4)} ${(tall * scale).toFixed(4)})`,
     );
+    shadow.style.display = this.shadow ? "" : "none";
     shadow.setAttribute("cx", n(x));
     shadow.setAttribute("cy", n(this.shadowY || this.y.v + r));
     shadow.setAttribute("rx", n(r * 0.72 * wide));

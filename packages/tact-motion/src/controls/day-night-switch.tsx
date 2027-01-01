@@ -28,7 +28,7 @@ class SkyScene extends Scene {
     this.moon = dark;
     this.ink = new Ink(this, "ink", this.side(), UP, R);
     this.ink.grounded = false;
-    this.ink.shadowY = -200;
+    this.ink.shadow = false;
     this.night = this.spring(dark ? 1 : 0, 46, 13);
     this.rays = this.spring(dark ? 0 : 1, 260, 15);
     this.turn = this.spring(0, 60, 12);

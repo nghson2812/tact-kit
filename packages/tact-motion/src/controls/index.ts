@@ -4,6 +4,8 @@ export { DayNightSwitch, type DayNightSwitchProps } from "./day-night-switch.tsx
 export { CopyButton } from "./copy-button.tsx";
 export { DeleteButton } from "./delete-button.tsx";
 export { SearchField, type SearchStatus } from "./search-field.tsx";
+export { TextField, type FieldStatus, type TextFieldProps } from "./text-field.tsx";
+export { StatusBadge, type BadgeTone, type StatusBadgeProps } from "./status-badge.tsx";
 export { Loading } from "./loading.tsx";
 export { Progress } from "./progress.tsx";
 export { PasswordField } from "./password-field.tsx";
