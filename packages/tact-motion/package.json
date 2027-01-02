@@ -1,7 +1,23 @@
 {
   "name": "@tact-kit/motion",
-  "version": "0.5.1",
-  "description": "Brand-neutral spring-driven expressive dot controls for React.",
+  "version": "0.6.0",
+  "description": "Zero-dependency, 240 Hz spring-physics tactile React controls powered by Ink — 0 idle CPU, instant state, accessible by default.",
+  "homepage": "https://github.com/nghson2812/tact-kit#readme",
+  "bugs": {
+    "url": "https://github.com/nghson2812/tact-kit/issues"
+  },
+  "keywords": [
+    "react",
+    "motion",
+    "micro-interactions",
+    "spring",
+    "ui",
+    "components",
+    "accessible",
+    "zero-dependency",
+    "shadcn",
+    "tactile"
+  ],
   "license": "MIT",
   "type": "module",
   "repository": {
@@ -21,6 +37,10 @@
       "types": "./dist/controls/index.d.ts",
       "import": "./dist/controls/index.js"
     },
+    "./engine": {
+      "types": "./dist/engine.d.ts",
+      "import": "./dist/engine.js"
+    },
     "./styles.css": "./dist/styles.css",
     "./controls.css": "./dist/controls.css"
   },
@@ -35,7 +55,8 @@
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.build.json && node ../../scripts/fix-esm-extensions.mjs && cp src/styles.css src/controls.css dist/",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "tsx --test src/*.test.ts src/*.test.tsx",
+    "test": "tsx --test src/springs.test.ts src/controls.test.tsx && vitest run",
+    "size": "node ../../scripts/measure-size.mjs",
     "prepublishOnly": "npm run build"
   },
   "peerDependencies": {

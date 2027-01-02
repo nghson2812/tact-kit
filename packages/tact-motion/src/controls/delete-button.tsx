@@ -1,6 +1,19 @@
-import { useRef, useState, type ComponentProps, type KeyboardEvent } from "react";
+"use client";
+import {
+  forwardRef,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentProps,
+  type FocusEvent,
+  type KeyboardEvent,
+  type MouseEvent,
+  type PointerEvent,
+} from "react";
 import { Ink, InkShape, Sweat, drawSweat } from "./ink.tsx";
 import { Scene, clamp, mix, smoothstep, tune, useScene, type Size, type Spring } from "./scene.ts";
+import { composeHandlers, mergeRefs, segmentGraphemes, useIsomorphicLayoutEffect } from "./utils.ts";
 
 const HOME = 26;
 const REACH = 22;
@@ -197,7 +210,7 @@ class DeleteScene extends Scene {
   }
 }
 
-type DeleteButtonProps = Omit<ComponentProps<"button">, "children"> & {
+export type DeleteButtonProps = Omit<ComponentProps<"button">, "children"> & {
   /** Plain words, because Ink moves each letter. */
   children: string;
   undoLabel?: string;
@@ -208,25 +221,60 @@ type DeleteButtonProps = Omit<ComponentProps<"button">, "children"> & {
   onUndo?: () => void;
 };
 
-export function DeleteButton({
-  children,
-  undoLabel = "Undo",
-  deletedMessage = "Deleted. Undo is available.",
-  holdMs = 1350,
-  size = "default",
-  onDelete,
-  onUndo,
-  className = "",
-  ...props
-}: DeleteButtonProps) {
+export const DeleteButton = forwardRef<HTMLButtonElement, DeleteButtonProps>(function DeleteButton(
+  {
+    children,
+    undoLabel = "Undo",
+    deletedMessage = "Deleted. Undo is available.",
+    holdMs = 1350,
+    size = "default",
+    onDelete,
+    onUndo,
+    className = "",
+    onPointerDown,
+    onPointerUp,
+    onPointerCancel,
+    onBlur,
+    onContextMenu,
+    onKeyDown,
+    onKeyUp,
+    onClick,
+    ...props
+  },
+  forwardedRef,
+) {
   const [gone, setGone] = useState(false);
   const [root, scene] = useScene<HTMLButtonElement, DeleteScene>(() => new DeleteScene());
   /** The hold that deleted the item must not also press Undo when it ends. */
   const spent = useRef(false);
-  scene.holdFor = holdMs / 1000;
-  scene.onGone = () => {
-    setGone(true);
-    onDelete?.();
+  const resetTimer = useRef<number | null>(null);
+  const touchHold = useRef(false);
+  const setRef = useMemo(() => mergeRefs<HTMLButtonElement>(root, forwardedRef), [root, forwardedRef]);
+
+  useIsomorphicLayoutEffect(() => {
+    scene.holdFor = holdMs / 1000;
+  }, [scene, holdMs]);
+  useIsomorphicLayoutEffect(() => {
+    scene.onGone = () => {
+      setGone(true);
+      onDelete?.();
+    };
+  }, [scene, onDelete]);
+  useEffect(
+    () => () => {
+      if (resetTimer.current !== null) {
+        clearTimeout(resetTimer.current);
+        resetTimer.current = null;
+      }
+    },
+    [],
+  );
+
+  const clearResetTimer = () => {
+    if (resetTimer.current !== null) {
+      clearTimeout(resetTimer.current);
+      resetTimer.current = null;
+    }
   };
   const undo = () => {
     scene.bringBack();
@@ -240,53 +288,89 @@ export function DeleteButton({
   };
   const up = () => {
     scene.letGo();
-    setTimeout(() => (spent.current = false));
+    clearResetTimer();
+    if (typeof window === "undefined") {
+      spent.current = false;
+      return;
+    }
+    resetTimer.current = window.setTimeout(() => {
+      spent.current = false;
+      resetTimer.current = null;
+    }, 0);
   };
-  const isPress = (event: KeyboardEvent) => event.key === " " || event.key === "Enter";
+  const isPress = (event: KeyboardEvent<HTMLButtonElement>) => event.key === " " || event.key === "Enter";
+
+  const handlePointerDown = (event: PointerEvent<HTMLButtonElement>) => {
+    touchHold.current =
+      (event.pointerType === "touch" || event.pointerType === "pen") && event.button === 0 && event.isPrimary;
+    if (event.button !== 0 || !event.isPrimary) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    down();
+  };
+  const handlePointerEnd = () => {
+    touchHold.current = false;
+    up();
+  };
+  const handleBlur = () => {
+    touchHold.current = false;
+    up();
+  };
+  const handleContextMenu = (event: MouseEvent<HTMLButtonElement>) => {
+    if (touchHold.current) event.preventDefault();
+  };
+  const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (!isPress(event)) return;
+    event.preventDefault();
+    if (event.repeat) return;
+    if (gone) {
+      spent.current = true;
+      undo();
+    } else down();
+  };
+  const handleKeyUp = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (!isPress(event)) return;
+    event.preventDefault();
+    up();
+  };
+  const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
+    if (spent.current) return;
+    if (gone) undo();
+    // Assistive technology cannot hold. Its click runs the whole push, and Undo stays available.
+    else if (event.detail === 0) scene.press();
+  };
+
+  const handlePointerDownEvent = composeHandlers<PointerEvent<HTMLButtonElement>>(onPointerDown, handlePointerDown);
+  const handlePointerUpEvent = composeHandlers<PointerEvent<HTMLButtonElement>>(onPointerUp, handlePointerEnd);
+  const handlePointerCancelEvent = composeHandlers<PointerEvent<HTMLButtonElement>>(onPointerCancel, handlePointerEnd);
+  const handleBlurEvent = composeHandlers<FocusEvent<HTMLButtonElement>>(onBlur, handleBlur);
+  const handleContextMenuEvent = composeHandlers<MouseEvent<HTMLButtonElement>>(onContextMenu, handleContextMenu);
+  const handleKeyDownEvent = composeHandlers<KeyboardEvent<HTMLButtonElement>>(onKeyDown, handleKeyDown);
+  const handleKeyUpEvent = composeHandlers<KeyboardEvent<HTMLButtonElement>>(onKeyUp, handleKeyUp);
+  const handleClickEvent = composeHandlers<MouseEvent<HTMLButtonElement>>(onClick, handleClick);
+
   return (
     <>
       <button
         {...props}
-        ref={root}
+        ref={setRef}
         type="button"
         className={`tm tm-button tm-delete ${className}`}
         aria-label={gone ? undoLabel : children}
         data-size={size}
         data-state={gone ? "deleted" : "ready"}
-        onPointerDown={(event) => {
-          if (event.button !== 0 || !event.isPrimary) return;
-          event.currentTarget.setPointerCapture(event.pointerId);
-          down();
-        }}
-        onPointerUp={up}
-        onPointerCancel={up}
-        onBlur={up}
-        onContextMenu={(event) => event.preventDefault()}
-        onKeyDown={(event) => {
-          if (!isPress(event)) return;
-          event.preventDefault();
-          if (event.repeat) return;
-          if (gone) {
-            spent.current = true;
-            undo();
-          } else down();
-        }}
-        onKeyUp={(event) => {
-          if (!isPress(event)) return;
-          event.preventDefault();
-          up();
-        }}
-        onClick={(event) => {
-          if (spent.current) return;
-          if (gone) undo();
-          // Assistive technology cannot hold. Its click runs the whole push, and Undo stays available.
-          else if (event.detail === 0) scene.press();
-        }}
+        onPointerDown={handlePointerDownEvent}
+        onPointerUp={handlePointerUpEvent}
+        onPointerCancel={handlePointerCancelEvent}
+        onBlur={handleBlurEvent}
+        onContextMenu={handleContextMenuEvent}
+        onKeyDown={handleKeyDownEvent}
+        onKeyUp={handleKeyUpEvent}
+        onClick={handleClickEvent}
       >
         <span className="tm-clip" aria-hidden="true">
           <span data-p="fill" className="tm-fill tm-fill-danger" />
           <span data-p="word" className="tm-word">
-            {[...children].map((letter, i) => <span key={i}>{letter}</span>)}
+            {segmentGraphemes(children).map((letter, i) => <span key={i}>{letter}</span>)}
           </span>
           <span data-p="undo" className="tm-undo">{undoLabel}</span>
         </span>
@@ -295,4 +379,4 @@ export function DeleteButton({
       <span className="tm-sr" role="status">{gone ? deletedMessage : ""}</span>
     </>
   );
-}
+});

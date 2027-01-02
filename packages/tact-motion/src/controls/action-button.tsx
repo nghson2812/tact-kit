@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+"use client";
+import { forwardRef, useEffect, useMemo, useRef, useState, type ComponentProps, type MouseEvent, type ReactNode } from "react";
 import { Ink, InkShape, Sweat, drawSweat } from "./ink.tsx";
 import { Scene, clamp, mix, snapSpring, useFinish, useScene, type Size } from "./scene.ts";
 import { Sparkles, Stamp, drawSparkles, drawStamp, place } from "./things.tsx";
+import { composeHandlers, mergeRefs } from "./utils.ts";
 
 const HOME = 26;
 const FLOOR = 47;
@@ -247,39 +249,56 @@ class ActionScene extends Scene {
   }
 }
 
-export type ActionButtonProps = Omit<ComponentProps<"button">, "onClick"> & {
+export interface ActionButtonLabels {
+  working?: string;
+  done?: string;
+  failedPrefix?: string;
+}
+
+export type ActionButtonProps = Omit<ComponentProps<"button">, "children"> & {
   children: ReactNode;
   /**
    * Return a promise. A rejection shows the failure.
    * When the action closes the view of the button, wait for `finish()` first. It shows the
    * success and resolves when the person has seen it.
    */
-  onAction: (finish: () => Promise<void>) => Promise<unknown>;
+  onAction: (finish: () => Promise<void>) => void | Promise<void>;
   workingLabel?: string;
   doneLabel?: string;
   failedLabel?: string;
+  labels?: ActionButtonLabels;
   size?: Size;
 };
 
-export function ActionButton({
-  children,
-  onAction,
-  workingLabel = "Working…",
-  doneLabel = "Done",
-  failedLabel = "Try again",
-  size = "default",
-  className = "",
-  ...props
-}: ActionButtonProps) {
+export const ActionButton = forwardRef<HTMLButtonElement, ActionButtonProps>(function ActionButton(
+  {
+    children,
+    onAction,
+    workingLabel,
+    doneLabel,
+    failedLabel,
+    labels,
+    size = "default",
+    className = "",
+    onClick,
+    ...props
+  },
+  forwardedRef,
+) {
   const [state, setState] = useState<Face>("idle");
   const [root, scene] = useScene<HTMLButtonElement, ActionScene>(() => new ActionScene());
   const seen = useFinish();
   const busy = useRef(false);
+  const setRef = useMemo(() => mergeRefs<HTMLButtonElement>(root, forwardedRef), [root, forwardedRef]);
+  const working = workingLabel ?? labels?.working ?? "Working…";
+  const done = doneLabel ?? labels?.done ?? "Done";
+  const failed = failedLabel ?? "Try again";
+  const failedPrefix = labels?.failedPrefix ?? "Failed. ";
   useEffect(() => {
     scene.onHome = () => setState((now) => (now === "done" ? "idle" : now));
     scene.onSeen = seen.end;
   }, [scene, seen]);
-  const onClick = async () => {
+  const handleAction = async () => {
     if (busy.current) return;
     busy.current = true;
     setState("working");
@@ -307,17 +326,18 @@ export function ActionButton({
     scene.held = false;
     busy.current = false;
   };
-  const words = { idle: children, working: workingLabel, done: doneLabel, failed: failedLabel };
+  const handleClick = composeHandlers<MouseEvent<HTMLButtonElement>>(onClick, handleAction);
+  const words = { idle: children, working, done, failed };
   return (
     <>
-      <button type="button" {...props} ref={root} className={`tm tm-button tm-action ${className}`} data-size={size} data-state={state} aria-busy={state === "working"} aria-disabled={state === "working" || undefined} onClick={onClick}>
+      <button type="button" {...props} ref={setRef} className={`tm tm-button tm-action ${className}`} data-size={size} data-state={state} aria-busy={state === "working"} aria-disabled={state === "working" || undefined} onClick={handleClick}>
         <span className="tm-sr">{words[state]}</span>
         <span data-p="fill" className="tm-fill tm-action-fill" aria-hidden="true" />
         <span className="tm-labels" aria-hidden="true">
           <span data-p="idle">{children}</span>
-          <span data-p="working">{workingLabel}</span>
-          <span data-p="done" className="tm-on-success">{doneLabel}</span>
-          <span data-p="failed" className="tm-on-danger">{failedLabel}</span>
+          <span data-p="working">{working}</span>
+          <span data-p="done" className="tm-on-success">{done}</span>
+          <span data-p="failed" className="tm-on-danger">{failed}</span>
         </span>
         <svg className="tm-stage" aria-hidden="true">
           <ellipse data-p="ring" className="tm-ring" cy={FLOOR} ry="3" />
@@ -329,7 +349,7 @@ export function ActionButton({
           <Sweat />
         </svg>
       </button>
-      <span className="tm-sr" role="status">{state === "idle" ? "" : state === "failed" ? `Failed. ${failedLabel}` : words[state]}</span>
+      <span className="tm-sr" role="status">{state === "idle" ? "" : state === "failed" ? `${failedPrefix}${failed}` : words[state]}</span>
     </>
   );
-}
+});

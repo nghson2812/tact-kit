@@ -1,33 +1,112 @@
-import { useEffect, useRef, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
+"use client";
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useSyncExternalStore,
+  type ComponentPropsWithoutRef,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import { Ink, InkShape } from "./ink.tsx";
 import { Scene, clamp, mix, tune, useScene } from "./scene.ts";
 import { place } from "./things.tsx";
+import { mergeRefs } from "./utils.ts";
 
-type Tone = "success" | "info" | "error";
-type Leave = "time" | "close" | "action";
+export type ToastTone = "success" | "info" | "error";
+export type ToastLeave = "time" | "close" | "action";
+
 export type ToastOptions = {
   /** Milliseconds. An error stays until someone closes it. */
   duration?: number;
   action?: { label: string; onClick: () => void };
 };
-type Item = ToastOptions & { id: number; tone: Tone; message: ReactNode; leave: Leave | null };
 
-let items: readonly Item[] = [];
+export type ToastItem = ToastOptions & {
+  id: number;
+  tone: ToastTone;
+  message: ReactNode;
+  leave: ToastLeave | null;
+};
+
+export type ToastLabels = {
+  /** Accessible name for the message region. */
+  region?: string;
+  /** Accessible name for each close button. */
+  close?: string;
+};
+
+export type ToasterProps = Omit<ComponentPropsWithoutRef<"section">, "children"> & {
+  labels?: ToastLabels;
+};
+
+const EMPTY_TOASTS: readonly ToastItem[] = Object.freeze([]);
+let items: readonly ToastItem[] = EMPTY_TOASTS;
 let next = 0;
 /** The control that had the focus before it went to a message. */
 let cameFrom: HTMLElement | null = null;
 const listeners = new Set<() => void>();
-const publish = (now: readonly Item[]) => {
+
+const getCameFrom = (): HTMLElement | null => {
+  if (cameFrom && !cameFrom.isConnected) cameFrom = null;
+  return cameFrom;
+};
+const takeCameFrom = (): HTMLElement | null => {
+  const element = getCameFrom();
+  cameFrom = null;
+  return element;
+};
+const rememberCameFrom = (element: HTMLElement | null) => {
+  cameFrom = element && element.isConnected ? element : null;
+};
+const forgetCameFrom = () => {
+  cameFrom = null;
+};
+
+const publish = (now: readonly ToastItem[]) => {
   items = now;
   for (const listener of listeners) listener();
 };
-const add = (tone: Tone, normal: number) => (message: ReactNode, options: ToastOptions = {}) => {
+const subscribe = (listener: () => void) => {
+  if (typeof window === "undefined") return () => {};
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+};
+const getSnapshot = () => items;
+const getServerSnapshot = () => EMPTY_TOASTS;
+
+const lastActiveToast = () => {
+  for (let i = items.length - 1; i >= 0; i--) {
+    const item = items[i];
+    if (item && !item.leave) return item;
+  }
+  return undefined;
+};
+
+const add = (tone: ToastTone, normal: number) => (message: ReactNode, options: ToastOptions = {}) => {
+  // A toast started during server rendering must never enter a shared server store.
+  if (typeof window === "undefined") return 0;
   const id = ++next;
   publish([...items, { ...options, duration: options.duration ?? (options.action && tone !== "error" ? 10000 : normal), id, tone, message, leave: null }]);
   return id;
 };
-const leave = (id: number, why: Leave) => publish(items.map((item) => (item.id === id && !item.leave ? { ...item, leave: why } : item)));
-const remove = (id: number) => publish(items.filter((item) => item.id !== id));
+const leave = (id: number, why: ToastLeave) => {
+  if (typeof window === "undefined") return;
+  if (!items.some((item) => item.id === id && !item.leave)) return;
+  forgetCameFrom();
+  publish(items.map((item) => (item.id === id && !item.leave ? { ...item, leave: why } : item)));
+};
+const remove = (id: number) => {
+  if (typeof window === "undefined") return;
+  if (!items.some((item) => item.id === id)) return;
+  forgetCameFrom();
+  publish(items.filter((item) => item.id !== id));
+};
 
 export const toast = {
   success: add("success", 5000),
@@ -59,7 +138,7 @@ class ToastScene extends Scene {
   onTime = () => {};
   onGone = () => {};
 
-  constructor(private readonly tone: Tone, private readonly life: number) {
+  constructor(private readonly tone: ToastTone, private readonly life: number) {
     super();
     this.left = life;
     this.ink.feel(tone === "success" ? "joy" : "alert");
@@ -97,7 +176,7 @@ class ToastScene extends Scene {
     });
     this.cue("sad", 1.5, () => ink.feel("sad"));
   }
-  leave(why: Leave) {
+  leave(why: ToastLeave) {
     if (this.state === "out") return;
     const { ink } = this;
     this.drop();
@@ -199,11 +278,15 @@ class ToastScene extends Scene {
   }
 }
 
-function Toast({ item }: { item: Item }) {
+function Toast({ item, closeLabel }: { item: ToastItem; closeLabel: string }) {
   const [root, scene] = useScene<HTMLSpanElement, ToastScene>(() => new ToastScene(item.tone, item.duration ?? Infinity));
   useEffect(() => {
     scene.onTime = () => leave(item.id, "time");
     scene.onGone = () => remove(item.id);
+    return () => {
+      scene.onTime = () => {};
+      scene.onGone = () => {};
+    };
   }, [scene, item.id]);
   useEffect(() => {
     if (item.leave) scene.leave(item.leave);
@@ -215,23 +298,30 @@ function Toast({ item }: { item: Item }) {
     scene.wake();
   };
   /** The card goes away, so a keyboard focus moves to the next message or back to the page. */
-  const dismiss = (event: MouseEvent, why: Leave) => {
+  const dismiss = (event: MouseEvent, why: ToastLeave) => {
+    // Release the origin reference before the store clears it, so focus can still return.
+    const restore = takeCameFrom();
     leave(item.id, why);
     // A press with a pointer has a click count. It must not move the focus, because a focus holds the next message.
     if (event.detail > 0) return;
-    const card = event.currentTarget.closest("li")!;
-    const others = [...card.parentElement!.children].filter((other) => other !== card && !other.hasAttribute("data-leaving"));
-    const target = others.at(-1)?.querySelector<HTMLElement>(".tm-toast-close") ?? cameFrom;
+    const card = event.currentTarget.closest("li");
+    if (!card) {
+      if (restore && restore.isConnected) restore.focus({ preventScroll: true });
+      return;
+    }
+    const others = [...(card.parentElement?.children ?? [])].filter((other) => other !== card && !other.hasAttribute("data-leaving"));
+    const next = others.at(-1)?.querySelector<HTMLElement>(".tm-toast-close");
+    const target = next ?? (restore && restore.isConnected ? restore : null);
     target?.focus({ preventScroll: true });
   };
   return (
     <li
-      className="tm tm-toast" data-tone={item.tone} data-leaving={item.leave ?? undefined}
+      className="tm tm-toast" data-tone={item.tone} data-toast-id={item.id} data-leaving={item.leave ?? undefined}
       onPointerEnter={(event) => event.pointerType === "mouse" && reading("mouse", true)}
       onPointerLeave={() => reading("mouse", false)}
       onFocus={(event) => {
         const from = event.relatedTarget;
-        if (from instanceof HTMLElement && !from.closest(".tm-toaster")) cameFrom = from;
+        if (from instanceof HTMLElement && !from.closest(".tm-toaster")) rememberCameFrom(from);
         reading("focus", event.target.matches(":focus-visible"));
       }}
       onBlur={() => reading("focus", false)}
@@ -255,19 +345,74 @@ function Toast({ item }: { item: Item }) {
           dismiss(event, "action");
         }}>{item.action.label}</button>
       )}
-      <button type="button" className="tm-toast-close" aria-label="Close" onClick={(event) => dismiss(event, "close")}><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2L12 12M12 2L2 12" /></svg></button>
+      <button type="button" className="tm-toast-close" aria-label={closeLabel} onClick={(event) => dismiss(event, "close")}><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2L12 12M12 2L2 12" /></svg></button>
     </li>
   );
 }
 
+type EscapeEvent = {
+  key: string;
+  defaultPrevented: boolean;
+  isComposing?: boolean;
+  preventDefault: () => void;
+};
+
 /** Mount one Toaster on a page. It keeps the messages in the lower corner. */
-export function Toaster({ className = "" }: { className?: string }) {
-  const list = useSyncExternalStore((run) => (listeners.add(run), () => listeners.delete(run)), () => items, () => items);
+export const Toaster = forwardRef<HTMLElement, ToasterProps>(function Toaster(
+  { className = "", style, labels, onKeyDown, "aria-label": ariaLabel, ...props },
+  ref,
+) {
+  const list = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const mergedRef = useMemo(() => mergeRefs(ref, sectionRef), [ref]);
+  const regionLabel = ariaLabel ?? labels?.region ?? "Messages";
+  const closeLabel = labels?.close ?? "Close";
+
+  const escape = useCallback((event: EscapeEvent) => {
+    if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
+    const latest = lastActiveToast();
+    if (!latest) return;
+    const section = sectionRef.current;
+    const active = typeof document !== "undefined" ? document.activeElement : null;
+    const card = section?.querySelector<HTMLElement>(`[data-toast-id="${latest.id}"]`);
+    const focusInToast = active instanceof HTMLElement && card?.contains(active) === true;
+    const restore = takeCameFrom();
+    event.preventDefault();
+    leave(latest.id, "close");
+    if (!focusInToast) return;
+    const next = lastActiveToast();
+    const nextClose = next && section
+      ? section.querySelector<HTMLElement>(`[data-toast-id="${next.id}"] .tm-toast-close`)
+      : null;
+    const target = nextClose ?? (restore && restore.isConnected ? restore : null);
+    target?.focus({ preventScroll: true });
+  }, []);
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const onKeyDown = (event: KeyboardEvent) => escape(event);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      forgetCameFrom();
+    };
+  }, [escape]);
+
   return (
-    <section className={`tm-toaster ${className}`} aria-label="Messages">
+    <section
+      {...props}
+      ref={mergedRef}
+      className={`tm-toaster ${className}`}
+      style={style}
+      aria-label={regionLabel}
+      onKeyDown={(event: ReactKeyboardEvent<HTMLElement>) => {
+        onKeyDown?.(event);
+        if (!event.defaultPrevented) escape(event);
+      }}
+    >
       <div className="tm-sr" role="status">{list.filter((item) => item.tone !== "error" && !item.leave).map((item) => <p key={item.id}>{item.message}</p>)}</div>
       <div className="tm-sr" role="alert">{list.filter((item) => item.tone === "error" && !item.leave).map((item) => <p key={item.id}>{item.message}</p>)}</div>
-      <ol>{list.map((item) => <Toast key={item.id} item={item} />)}</ol>
+      <ol>{list.map((item) => <Toast key={item.id} item={item} closeLabel={closeLabel} />)}</ol>
     </section>
   );
-}
+});

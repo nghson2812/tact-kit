@@ -1,0 +1,108 @@
+name: New control proposal
+description: Propose a new Ink control that has a real user job, expressive behavior, and accessible defaults.
+title: "control: "
+labels: ["enhancement", "new-control"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Tact Motion controls are small characters with real jobs. Before proposing a new one, please describe the task it performs, why the existing 24 controls do not cover it, and why its behavior is more than bare decoration.
+
+  - type: input
+    id: control-name
+    attributes:
+      label: Proposed control name
+      placeholder: "Example: SignaturePad, ReviewButton, InlineEdit"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: job-group
+    attributes:
+      label: Which job does it belong to?
+      options:
+        - Act
+        - Choose
+        - Enter
+        - Tell
+        - Write
+        - A new job category
+    validations:
+      required: true
+
+  - type: textarea
+    id: real-job
+    attributes:
+      label: What is the control's real job?
+      description: Describe the user's task in plain language. What decision, input, or feedback does this control handle?
+      placeholder: "A person needs to ..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: existing-gap
+    attributes:
+      label: Why don't the existing 24 controls cover it?
+      description: Name the closest existing controls and explain what is missing or awkward about using them here.
+    validations:
+      required: true
+
+  - type: textarea
+    id: ink-behavior
+    attributes:
+      label: How does Ink act?
+      description: Describe Ink's body, face, and movement in each state, how one state blends into the next, and what Ink does at rest. Explain how the state changes immediately while the motion follows.
+      placeholder: "Idle: ... Pressed: ... Working: ... Success: ... Failure: ... Reduced motion final pose: ..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: keyboard-accessibility
+    attributes:
+      label: Keyboard and accessibility behavior
+      description: Define the semantic element/role, accessible name, keyboard interactions, focus-visible behavior, disabled/error states, screen-reader announcements, reduced-motion parity, and touch target.
+      placeholder: "Role: ... Keys: ... Focus: ... Screen reader: ... Reduced motion: ... Touch target: ..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: not-decoration
+    attributes:
+      label: Why isn't this bare decoration?
+      description: Explain what meaning or feedback is carried by Ink's movement. What would a person lose if the motion were removed? If nothing meaningful would be lost, this may belong as an example rather than a new control.
+    validations:
+      required: true
+
+  - type: input
+    id: references
+    attributes:
+      label: Existing patterns or references
+      description: Links to similar controls, design patterns, or prior art. Note whether any code would be adapted and under what license.
+      placeholder: "https://..."
+    validations:
+      required: false
+
+  - type: textarea
+    id: api-sketch
+    attributes:
+      label: Suggested API sketch
+      description: Optional props, controlled/uncontrolled state, labels, callbacks, and size behavior.
+      render: typescript
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and proposals first.
+          required: true
+        - label: State updates immediately and motion never delays the result.
+          required: true
+        - label: I have described the final pose for reduced motion.
+          required: true
+        - label: The proposal works with keyboard and assistive technology and meets 44px touch targets.
+          required: true
+        - label: I understand that new controls must remain zero-dependency and work without Tailwind or Radix.
+          required: true

@@ -8,21 +8,24 @@
   },
   "scripts": {
     "build": "pnpm -r build && node scripts/build-registry.mjs",
-    "build:packages": "pnpm -r build",
+    "build:packages": "pnpm --filter \"./packages/*\" build",
     "build:registry": "node scripts/build-registry.mjs",
-    "typecheck": "pnpm -r typecheck",
-    "test": "pnpm --filter @tact-kit/motion test"
+    "typecheck": "pnpm run build:packages && pnpm -r typecheck",
+    "test": "pnpm --filter @tact-kit/motion test",
+    "verify:cold-install": "node scripts/verify-cold-install.mjs"
   },
   "devDependencies": {
     "@number-flow/react": "^0.6.2",
     "@phosphor-icons/react": "^2.1.10",
     "@radix-ui/react-slot": "^1.5.0",
+    "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "1.1.1",
+    "happy-dom": "^21.0.4",
     "motion": "14.14.0",
     "radix-ui": "^1.8.1",
     "react": "^19.3.1",
@@ -30,6 +33,7 @@
     "sonner": "^2.0.8",
     "tailwind-merge": "^3.7.1",
     "tsx": "^4.23.15",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
   }
 }

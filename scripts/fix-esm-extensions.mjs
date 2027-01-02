@@ -1,5 +1,5 @@
-// Ensures every relative import/export inside compiled dist/*.js files ends with .js
-// so Node.js ESM and Vitest resolve them strictly without a bundler.
+// Ensures every relative import/export inside compiled dist/*.js and dist/*.d.ts files
+// uses .js extensions so Node.js ESM, Vitest, and TypeScript node16/nodenext resolve strictly.
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
@@ -19,10 +19,15 @@ function walk(dir) {
       walk(file);
       continue;
     }
-    if (!entry.endsWith(".js")) continue;
+    const isJs = entry.endsWith(".js");
+    const isDts = entry.endsWith(".d.ts");
+    if (!isJs && !isDts) continue;
     const before = readFileSync(file, "utf8");
     const after = before.replace(REL_SPEC_RE, (full, pre, spec, post) => {
       if (/\.(?:[cm]?js|json|css)$/.test(spec)) return full;
+      if (/\.(?:ts|tsx)$/.test(spec)) {
+        return `${pre}${spec.replace(/\.(?:ts|tsx)$/, ".js")}${post}`;
+      }
       const target = path.resolve(dir, spec);
       if (existsSync(target) && statSync(target).isDirectory() && existsSync(path.join(target, "index.js"))) {
         return `${pre}${spec}/index.js${post}`;

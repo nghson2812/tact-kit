@@ -1,5 +1,7 @@
-import { isValidElement, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+"use client";
+import { forwardRef, isValidElement, useMemo, useRef, useState, type ComponentPropsWithoutRef, type ReactNode } from "react";
 import { Scene, clamp, prefersReduced, snapSpring, tune, useScene } from "./scene.ts";
+import { mergeRefs, useIsomorphicLayoutEffect } from "./utils.ts";
 
 export type BadgeTone = "neutral" | "new" | "working" | "success" | "warning" | "error";
 const X = 26;
@@ -73,16 +75,24 @@ function wordsOf(node: ReactNode): string {
   return String(node);
 }
 
-export type StatusBadgeProps = ComponentProps<"span"> & { tone?: BadgeTone; /** The status in one or two words. Color is never the only sign. */ children: ReactNode };
+export type StatusBadgeProps = Omit<ComponentPropsWithoutRef<"span">, "children"> & {
+  tone?: BadgeTone;
+  /** The status in one or two words. Color is never the only sign. */
+  children: ReactNode;
+};
 
 /** A status in a list. When it changes, the dot takes a new form and the word rolls over. */
-export function StatusBadge({ tone = "neutral", children, className = "", ...props }: StatusBadgeProps) {
+export const StatusBadge = forwardRef<HTMLSpanElement, StatusBadgeProps>(function StatusBadge(
+  { tone = "neutral", children, className = "", style, ...props },
+  ref,
+) {
   const [mark, scene] = useScene<HTMLSpanElement, BadgeScene>(() => new BadgeScene(tone));
+  const mergedRef = useMemo(() => mergeRefs<HTMLSpanElement>(ref), [ref]);
   const words = wordsOf(children);
   const last = useRef({ words, children });
   const width = useRef(0);
   const [old, setOld] = useState<{ words: string; children: ReactNode } | null>(null);
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const node = mark.current!.parentElement!;
     if (last.current.words !== words) {
       const from = node.style.width ? node.offsetWidth : width.current;
@@ -96,9 +106,9 @@ export function StatusBadge({ tone = "neutral", children, className = "", ...pro
     last.current = { words, children };
     if (!node.style.width) width.current = node.offsetWidth;
   }, [children, mark, scene, words]);
-  useLayoutEffect(() => scene.set(tone), [scene, tone]);
+  useIsomorphicLayoutEffect(() => scene.set(tone), [scene, tone]);
   return (
-    <span {...props} className={`tm tm-status ${className}`} data-tone={tone}>
+    <span {...props} ref={mergedRef} className={`tm tm-status ${className}`} style={style} data-tone={tone}>
       <span ref={mark} className="tm-status-mark" data-slot="status-dot" data-tone={tone} aria-hidden="true">
         <svg className="tm-stage">
           <g transform={`translate(${X} 26)`}>
@@ -116,4 +126,4 @@ export function StatusBadge({ tone = "neutral", children, className = "", ...pro
       </span>
     </span>
   );
-}
+});

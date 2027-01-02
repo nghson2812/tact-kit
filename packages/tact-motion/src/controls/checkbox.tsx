@@ -1,7 +1,9 @@
-import { useEffect, useRef, type ComponentProps, type ReactNode } from "react";
+"use client";
+import { forwardRef, useEffect, useMemo, useRef, type ChangeEvent, type ComponentProps, type CSSProperties, type ReactNode } from "react";
 import { Ink, InkShape } from "./ink.tsx";
 import { Scene, clamp, mix, snapSpring, useScene, type Size } from "./scene.ts";
 import { PENCIL, Pencil, Sparkles, drawSparkles, place } from "./things.tsx";
+import { composeHandlers, mergeRefs, useControllableState } from "./utils.ts";
 
 type Point = { x: number; y: number };
 /** One part of the trip: a drawn stroke, or a hop through the air. */
@@ -45,11 +47,13 @@ class CheckboxScene extends Scene {
   override mount(root: HTMLElement) {
     const stop = super.mount(root);
     // The words can wrap again while the box keeps its size.
-    this.watch = new ResizeObserver(() => {
-      this.layout();
-      this.wake();
-    });
-    this.watch.observe(root.parentElement!);
+    if (typeof ResizeObserver !== "undefined") {
+      this.watch = new ResizeObserver(() => {
+        this.layout();
+        this.wake();
+      });
+      this.watch.observe(root.parentElement!);
+    }
     const label = root.parentElement!;
     const enter = (event: PointerEvent) => event.pointerType === "mouse" && this.peek(true);
     const leave = () => this.peek(false);
@@ -281,31 +285,64 @@ class CheckboxScene extends Scene {
   }
 }
 
-export type CheckboxProps = Omit<ComponentProps<"input">, "size" | "type" | "checked" | "onChange" | "children"> & {
+export type CheckboxProps = Omit<
+  ComponentProps<"input">,
+  "size" | "type" | "checked" | "defaultChecked" | "children" | "className" | "style"
+> & {
   children: ReactNode;
-  checked: boolean | "indeterminate";
-  onCheckedChange: (checked: boolean) => void;
+  /** Controlled state. Leave unset to use `defaultChecked` and internal state. */
+  checked?: boolean | "indeterminate";
+  /** Initial state when `checked` is not set. */
+  defaultChecked?: boolean;
+  onCheckedChange?: (checked: boolean) => void;
   /** Strike the words when the box is checked, for example in a to-do list. */
   strike?: boolean;
   size?: Size;
+  /** Applied to the root `<label>` wrapper, not the native `<input>`. */
+  className?: string;
+  /** Applied to the root `<label>` wrapper, not the native `<input>`. */
+  style?: CSSProperties;
 };
 
-export function Checkbox({ children, checked, onCheckedChange, strike = false, size = "default", className = "", ...props }: CheckboxProps) {
-  const on = checked === true;
-  const mixed = checked === "indeterminate";
+export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Checkbox(
+  { children, checked, defaultChecked = false, onCheckedChange, strike = false, size = "default", className = "", style, onChange, disabled, ...props },
+  forwardedRef,
+) {
+  const [state, setState] = useControllableState<boolean | "indeterminate">({
+    value: checked,
+    defaultValue: defaultChecked,
+    onChange: (next) => onCheckedChange?.(next === true),
+  });
+  const on = state === true;
+  const mixed = state === "indeterminate";
   const [root, scene] = useScene<HTMLSpanElement, CheckboxScene>(() => new CheckboxScene(on, mixed, strike));
   const input = useRef<HTMLInputElement>(null);
+  const setInputRef = useMemo(() => mergeRefs(input, forwardedRef), [forwardedRef]);
   useEffect(() => {
     if (input.current) input.current.indeterminate = mixed;
     scene.set(on, mixed);
   }, [scene, on, mixed]);
+  const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
+    scene.pressed = true;
+    setState(event.target.checked);
+  };
   return (
-    <label className={`tm tm-checkbox ${className}`} data-size={size} data-struck={(strike && on) || undefined} data-disabled={props.disabled || undefined}>
+    <label
+      className={`tm tm-checkbox ${className}`}
+      style={style}
+      data-size={size}
+      data-struck={(strike && on) || undefined}
+      data-disabled={disabled || undefined}
+    >
       <span ref={root} className="tm-box">
-        <input {...props} ref={input} type="checkbox" checked={on} onChange={(event) => {
-          scene.pressed = true;
-          onCheckedChange(event.target.checked);
-        }} />
+        <input
+          {...props}
+          ref={setInputRef}
+          type="checkbox"
+          disabled={disabled}
+          checked={on}
+          onChange={composeHandlers<ChangeEvent<HTMLInputElement>>(onChange, handleChange)}
+        />
         <svg className="tm-stage" aria-hidden="true">
           <circle data-p="fill" className="tm-fill-primary" cx={MID} cy={MID} />
           <path data-p="check" className="tm-tick" />
@@ -318,4 +355,5 @@ export function Checkbox({ children, checked, onCheckedChange, strike = false, s
       <span className="tm-checkbox-words"><span>{children}</span></span>
     </label>
   );
-}
+});
+Checkbox.displayName = "Checkbox";

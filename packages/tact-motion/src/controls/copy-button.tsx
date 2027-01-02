@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+"use client";
+import { forwardRef, useEffect, useMemo, useRef, useState, type ComponentProps, type MouseEvent, type ReactNode } from "react";
 import { Ink, InkShape, neckPath } from "./ink.tsx";
 import { Scene, clamp, smoothstep, snapSpring, tune, useScene, type Size } from "./scene.ts";
+import { composeHandlers, mergeRefs } from "./utils.ts";
 
 const HOME = 26;
 
@@ -177,35 +179,58 @@ class CopyScene extends Scene {
   }
 }
 
-type CopyButtonProps = Omit<ComponentProps<"button">, "onCopy" | "value"> & {
+async function defaultCopy(text: string): Promise<void> {
+  if (typeof navigator === "undefined" || !navigator.clipboard) {
+    throw new Error("Clipboard is not available.");
+  }
+  await navigator.clipboard.writeText(text);
+}
+
+export interface CopyButtonLabels {
+  copied?: string;
+}
+
+export type CopyButtonProps = Omit<ComponentProps<"button">, "onCopy" | "value"> & {
   value: string;
   children: ReactNode;
   copiedLabel?: string;
   failedLabel?: string;
+  labels?: CopyButtonLabels;
   size?: Size;
   /** Replace the clipboard write, for example in a demo. A rejection shows the failure. */
   copy?: (value: string) => Promise<void>;
 };
 
-export function CopyButton({
-  value,
-  children,
-  copiedLabel = "Copied",
-  failedLabel = "Not copied",
-  copy = (text) => navigator.clipboard.writeText(text),
-  size = "default",
-  className = "",
-  ...props
-}: CopyButtonProps) {
+export const CopyButton = forwardRef<HTMLButtonElement, CopyButtonProps>(function CopyButton(
+  {
+    value,
+    children,
+    copiedLabel,
+    failedLabel,
+    labels,
+    copy = defaultCopy,
+    size = "default",
+    className = "",
+    onClick,
+    ...props
+  },
+  forwardedRef,
+) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
   const [root, scene] = useScene<HTMLButtonElement, CopyScene>(() => new CopyScene());
   const run = useRef(0);
   const timer = useRef(0);
+  const setRef = useMemo(() => mergeRefs<HTMLButtonElement>(root, forwardedRef), [root, forwardedRef]);
+  const copied = copiedLabel ?? labels?.copied ?? "Copied";
+  const failed = failedLabel ?? "Not copied";
   useEffect(() => {
     scene.onHome = () => setState((now) => (now === "copied" ? "idle" : now));
-    return () => clearTimeout(timer.current);
+    return () => {
+      clearTimeout(timer.current);
+      timer.current = 0;
+    };
   }, [scene]);
-  const onClick = async () => {
+  const handleCopy = async () => {
     const id = ++run.current;
     clearTimeout(timer.current);
     scene.begin();
@@ -218,16 +243,17 @@ export function CopyButton({
     if (id !== run.current) return;
     scene.finish(ok);
     setState(ok ? "copied" : "failed");
-    if (!ok) timer.current = window.setTimeout(() => setState("idle"), 2600);
+    if (!ok && typeof window !== "undefined") timer.current = window.setTimeout(() => setState("idle"), 2600);
   };
+  const handleClick = composeHandlers<MouseEvent<HTMLButtonElement>>(onClick, handleCopy);
   return (
     <>
-      <button {...props} ref={root} type="button" className={`tm tm-button tm-copy ${className}`} data-size={size} data-state={state} onClick={onClick}>
+      <button {...props} ref={setRef} type="button" className={`tm tm-button tm-copy ${className}`} data-size={size} data-state={state} onClick={handleClick}>
         <span data-p="fill" className="tm-fill" aria-hidden="true" />
         <span data-p="labels" className="tm-labels">
           <span data-p="label" className={state === "failed" ? "tm-hidden" : ""} aria-hidden={state === "failed" || undefined}>{children}</span>
-          <span data-p="done" className="tm-on-fill" aria-hidden="true">{copiedLabel}</span>
-          <span className={state === "failed" ? "tm-failed" : "tm-hidden"} aria-hidden="true">{failedLabel}</span>
+          <span data-p="done" className="tm-on-fill" aria-hidden="true">{copied}</span>
+          <span className={state === "failed" ? "tm-failed" : "tm-hidden"} aria-hidden="true">{failed}</span>
         </span>
         <svg className="tm-stage" aria-hidden="true">
           <path data-p="neck" className="tm-ink" />
@@ -236,7 +262,7 @@ export function CopyButton({
           <InkShape name="twin" />
         </svg>
       </button>
-      <span className="tm-sr" role="status">{state === "copied" ? copiedLabel : state === "failed" ? failedLabel : ""}</span>
+      <span className="tm-sr" role="status">{state === "copied" ? copied : state === "failed" ? failed : ""}</span>
     </>
   );
-}
+});

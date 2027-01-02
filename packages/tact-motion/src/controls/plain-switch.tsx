@@ -1,5 +1,7 @@
-import { Scene, clamp, smoothstep, tune } from "./scene.ts";
-import { SwitchButton, type SwitchProps } from "./switch-button.tsx";
+"use client";
+import * as React from "react";
+import { Scene, clamp, smoothstep, tune, type Size } from "./scene.ts";
+import { SwitchButton, type SwitchButtonProps } from "./switch-button.tsx";
 
 const R = 20;
 const OFF = 26;
@@ -110,10 +112,23 @@ class PlainScene extends Scene {
   }
 }
 
+export type PlainSwitchProps = Omit<SwitchButtonProps, "make"> & {
+  size?: Size;
+};
+
 /** A small switch without Ink. Use it in settings and in lists, where a face in each row is too much. */
-export function PlainSwitch({ size = "default", className = "", ...props }: SwitchProps) {
+export const PlainSwitch = React.forwardRef<HTMLButtonElement, PlainSwitchProps>(function PlainSwitch(
+  { size = "default", className = "", ...props },
+  ref,
+) {
   return (
-    <SwitchButton {...props} data-size={size} className={`tm-plain-switch ${className}`} make={(on) => new PlainScene(on)}>
+    <SwitchButton
+      {...props}
+      ref={ref}
+      data-size={size}
+      className={`tm-plain-switch ${className}`}
+      make={(on) => new PlainScene(on)}
+    >
       <svg className="tm-stage" aria-hidden="true">
         <rect data-p="fill" className="tm-plain-fill" height="52" rx="26" />
         <rect data-p="thumb" className="tm-plain-thumb" />
@@ -121,4 +136,4 @@ export function PlainSwitch({ size = "default", className = "", ...props }: Swit
       </svg>
     </SwitchButton>
   );
-}
+});

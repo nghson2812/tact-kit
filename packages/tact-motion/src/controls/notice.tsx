@@ -1,7 +1,9 @@
-import { useEffect, type ComponentProps, type ReactNode } from "react";
+"use client";
+import { forwardRef, useEffect, useMemo, type ComponentPropsWithoutRef, type ReactNode } from "react";
 import { Ink, InkShape, type Mood } from "./ink.tsx";
 import { Scene, snapSpring, tune, useScene } from "./scene.ts";
 import { Bandage, Cone, Crown, Glasses, HardHat, Nightcap, place } from "./things.tsx";
+import { mergeRefs } from "./utils.ts";
 
 export type NoticeTone = "info" | "success" | "warning" | "error" | "working" | "waiting";
 const X = 26;
@@ -28,6 +30,10 @@ class NoticeScene extends Scene {
   }
   override mount(root: HTMLElement) {
     const stop = super.mount(root);
+    if (typeof IntersectionObserver === "undefined") {
+      this.rise();
+      return stop;
+    }
     // The entrance waits until the notice is on the screen.
     const seen = new IntersectionObserver((entries) => {
       if (!entries.some((entry) => entry.isIntersecting)) return;
@@ -133,14 +139,30 @@ class NoticeScene extends Scene {
   }
 }
 
-export type NoticeProps = Omit<ComponentProps<"div">, "title"> & { tone: NoticeTone; title?: ReactNode; action?: ReactNode };
+export type NoticeProps = Omit<ComponentPropsWithoutRef<"div">, "title"> & {
+  tone: NoticeTone;
+  title?: ReactNode;
+  action?: ReactNode;
+};
 
-/** The caller owns the live region: pass `role` or `aria-live`. */
-export function Notice({ tone, title, action, children, className = "", ...props }: NoticeProps) {
+/** Error and warning tones use role="alert"; other tones use role="status". Pass role to override. */
+export const Notice = forwardRef<HTMLDivElement, NoticeProps>(function Notice(
+  { tone, title, action, children, className = "", style, role, ...props },
+  ref,
+) {
   const [root, scene] = useScene<HTMLSpanElement, NoticeScene>(() => new NoticeScene(tone));
+  const mergedRef = useMemo(() => mergeRefs<HTMLDivElement>(ref), [ref]);
   useEffect(() => scene.wear(tone), [scene, tone]);
   return (
-    <div {...props} className={`tm tm-notice ${className}`} data-tone={tone} data-titled={title ? "" : undefined}>
+    <div
+      {...props}
+      ref={mergedRef}
+      className={`tm tm-notice ${className}`}
+      style={style}
+      role={role ?? (tone === "error" || tone === "warning" ? "alert" : "status")}
+      data-tone={tone}
+      data-titled={title ? "" : undefined}
+    >
       <span ref={root} className="tm-slot tm-notice-slot" aria-hidden="true">
         <svg className="tm-stage">
           <InkShape name="ink" />
@@ -151,4 +173,4 @@ export function Notice({ tone, title, action, children, className = "", ...props
       {action && <div className="tm-notice-action">{action}</div>}
     </div>
   );
-}
+});

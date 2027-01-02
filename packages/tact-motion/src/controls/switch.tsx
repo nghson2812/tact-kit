@@ -1,6 +1,8 @@
+"use client";
+import * as React from "react";
 import { Ink, InkShape } from "./ink.tsx";
-import { Scene, clamp, smoothstep, tune } from "./scene.ts";
-import { SwitchButton, type SwitchProps } from "./switch-button.tsx";
+import { Scene, clamp, smoothstep, tune, type Size } from "./scene.ts";
+import { SwitchButton, type SwitchButtonProps } from "./switch-button.tsx";
 
 const OFF = 26;
 const ON = 78;
@@ -136,13 +138,26 @@ class SwitchScene extends Scene {
   }
 }
 
-export function Switch({ size = "default", className = "", ...props }: SwitchProps) {
+export type SwitchProps = Omit<SwitchButtonProps, "make"> & {
+  size?: Size;
+};
+
+export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(function Switch(
+  { size = "default", className = "", ...props },
+  ref,
+) {
   return (
-    <SwitchButton {...props} data-size={size} className={`tm-switch ${className}`} make={(on) => {
-      const scene = new SwitchScene();
-      scene.init(on);
-      return scene;
-    }}>
+    <SwitchButton
+      {...props}
+      ref={ref}
+      data-size={size}
+      className={`tm-switch ${className}`}
+      make={(on) => {
+        const scene = new SwitchScene();
+        scene.init(on);
+        return scene;
+      }}
+    >
       <svg className="tm-stage" aria-hidden="true">
         <rect data-p="fill" className="tm-fill-primary" height="52" rx="26" />
         <path data-p="off" className="tm-mark" d="M70 26h14" />
@@ -151,4 +166,4 @@ export function Switch({ size = "default", className = "", ...props }: SwitchPro
       </svg>
     </SwitchButton>
   );
-}
+});

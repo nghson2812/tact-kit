@@ -1,6 +1,8 @@
+"use client";
+import * as React from "react";
 import { Ink, InkShape } from "./ink.tsx";
-import { Scene, clamp, smoothstep, tune } from "./scene.ts";
-import { SwitchButton, type SwitchProps } from "./switch-button.tsx";
+import { Scene, clamp, smoothstep, tune, type Size } from "./scene.ts";
+import { SwitchButton, type SwitchButtonProps } from "./switch-button.tsx";
 
 const R = 14.5;
 const UP = 23.5;
@@ -148,17 +150,28 @@ class SkyScene extends Scene {
 /** A star with four points. */
 const star = (r: number) => `M0 ${-2 * r}Q${0.3 * r} ${-0.3 * r} ${2 * r} 0Q${0.3 * r} ${0.3 * r} 0 ${2 * r}Q${-0.3 * r} ${0.3 * r} ${-2 * r} 0Q${-0.3 * r} ${-0.3 * r} 0 ${-2 * r}Z`;
 
-export type DayNightSwitchProps = SwitchProps & {
+export type DayNightSwitchProps = Omit<SwitchButtonProps, "make"> & {
+  size?: Size;
   /** "wide" is a track. "round" is a small window, for a toolbar. */
   shape?: "wide" | "round";
 };
 
 /** Day or night. It is on when the page is dark. */
-export function DayNightSwitch({ size = "default", shape = "wide", className = "", ...props }: DayNightSwitchProps) {
+export const DayNightSwitch = React.forwardRef<HTMLButtonElement, DayNightSwitchProps>(function DayNightSwitch(
+  { size = "default", shape = "wide", className = "", ...props },
+  ref,
+) {
   const round = shape === "round";
   const w = round ? 52 : 104;
   return (
-    <SwitchButton {...props} data-size={size} data-shape={shape} className={`tm-sky ${className}`} make={(dark) => new SkyScene(dark, round)}>
+    <SwitchButton
+      {...props}
+      ref={ref}
+      data-size={size}
+      data-shape={shape}
+      className={`tm-sky ${className}`}
+      make={(dark) => new SkyScene(dark, round)}
+    >
       <span className="tm-sky-window" aria-hidden="true">
         <svg className="tm-stage">
           <rect className="tm-sky-day" width={w} height="52" />
@@ -177,4 +190,4 @@ export function DayNightSwitch({ size = "default", shape = "wide", className = "
       </span>
     </SwitchButton>
   );
-}
+});
