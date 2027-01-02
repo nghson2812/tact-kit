@@ -8,9 +8,9 @@
   },
   "scripts": {
     "build": "pnpm -r build && node scripts/build-registry.mjs",
-    "build:packages": "pnpm -r build",
+    "build:packages": "pnpm --filter \"./packages/*\" build",
     "build:registry": "node scripts/build-registry.mjs",
-    "typecheck": "pnpm -r typecheck",
+    "typecheck": "pnpm run build:packages && pnpm -r typecheck",
     "test": "pnpm --filter @tact-kit/motion test",
     "verify:cold-install": "node scripts/verify-cold-install.mjs"
   },
