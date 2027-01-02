@@ -1,6 +1,8 @@
-import { useEffect, useId, useLayoutEffect, useRef, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+"use client";
+import { forwardRef, useEffect, useId, useMemo, useRef, type ComponentPropsWithoutRef, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { Ink, InkShape } from "./ink.tsx";
 import { Scene, clamp, tune, useScene, type Size, type Spring } from "./scene.ts";
+import { mergeRefs, useControllableState, useIsomorphicLayoutEffect } from "./utils.ts";
 
 const R = 22;
 /** The top of the line, his size on it, and his size when he is a drop in it. */
@@ -415,33 +417,64 @@ export type TabItem = {
   /** The tab is a link to this address. A new window then works as for every link. */
   href?: string;
   panel?: ReactNode;
+  /** Disabled tabs skip focus and activation. */
+  disabled?: boolean;
 };
-export type TabsProps = {
+export type TabsProps = Omit<ComponentPropsWithoutRef<"div">, "defaultValue" | "value" | "children"> & {
   /** The name of the group for a screen reader. */
   label: string;
-  value: string;
-  onValueChange: (value: string) => void;
+  /** Controlled chosen value. Leave unset to use `defaultValue` and internal state. */
+  value?: string;
+  /** Initial chosen value when `value` is unset. */
+  defaultValue?: string;
+  onValueChange?: (value: string) => void;
   items: readonly TabItem[];
   /** "pill" is a closed group. "underline" is a flat row on a line, for the views of a page. */
   variant?: "pill" | "underline";
   /** "ink" has the color of the page text. "primary" has the main color of the site. */
   tone?: "ink" | "primary";
   size?: Size;
-  className?: string;
+  /** Disable every tab in the group. */
+  disabled?: boolean;
 };
 
 const Words = ({ item }: { item: TabItem }) => (
   <span>{item.label}{item.count !== undefined && <>{" "}<span className="tm-tab-count">{item.count}</span></>}</span>
 );
 
-export function Tabs({ label, value, onValueChange, items, variant = "pill", tone = "ink", size = "default", className = "" }: TabsProps) {
-  const chosen = Math.max(0, items.findIndex((item) => item.value === value));
+export const Tabs = forwardRef<HTMLDivElement, TabsProps>(function Tabs(
+  {
+    label,
+    value,
+    defaultValue,
+    onValueChange,
+    items,
+    variant = "pill",
+    tone = "ink",
+    size = "default",
+    disabled = false,
+    className = "",
+    style,
+    ...props
+  },
+  forwardedRef,
+) {
+  const [selected, setSelected] = useControllableState<string>({
+    value,
+    defaultValue: defaultValue ?? items[0]?.value ?? "",
+    onChange: onValueChange,
+  });
+  const chosen = Math.max(0, items.findIndex((item) => item.value === selected));
   const [root, scene] = useScene<HTMLDivElement, TabRow>(() => (variant === "underline" ? new LineScene(chosen) : new PillScene(chosen)));
   const id = useId();
   const before = useRef(chosen);
   const words = items.map((item) => `${item.label} ${item.count ?? ""}`).join("|");
   const measured = useRef(words);
-  useLayoutEffect(() => {
+  const setRootRef = useMemo(() => mergeRefs<HTMLDivElement>(forwardedRef), [forwardedRef]);
+  const tabDisabled = (item: TabItem) => disabled || Boolean(item.disabled);
+  const chosenDisabled = items[chosen] ? tabDisabled(items[chosen]!) : false;
+  const firstEnabled = items.findIndex((item) => !tabDisabled(item));
+  useIsomorphicLayoutEffect(() => {
     if (measured.current !== words) scene.relabel();
     measured.current = words;
   }, [scene, words]);
@@ -451,7 +484,9 @@ export function Tabs({ label, value, onValueChange, items, variant = "pill", ton
   }, [scene, chosen]);
   // The chosen tab stays in view when the page opens, when the screen gets narrower, and when the row gets its new width.
   useEffect(() => {
-    const frame = root.current!.parentElement!;
+    const row = root.current;
+    const frame = row?.parentElement;
+    if (!row || !frame || typeof ResizeObserver === "undefined") return;
     let width = -1;
     const resize = new ResizeObserver(() => {
       if (frame.clientWidth === width) scene.reveal();
@@ -459,39 +494,85 @@ export function Tabs({ label, value, onValueChange, items, variant = "pill", ton
       width = frame.clientWidth;
     });
     resize.observe(frame);
-    resize.observe(root.current!);
+    resize.observe(row);
     return () => resize.disconnect();
   }, [root, scene]);
-  const onKeyDown = (event: KeyboardEvent) => {
-    const tabs = [...root.current!.querySelectorAll<HTMLElement>("[role=tab]")];
-    const at = Math.max(0, tabs.indexOf(event.target as HTMLElement));
-    const last = tabs.length - 1;
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const row = root.current;
+    if (!row) return;
+    const tabs = [...row.querySelectorAll<HTMLElement>("[role=tab]")];
+    const enabled = tabs
+      .map((tab, i) => ({ tab, item: items[i] }))
+      .filter((entry): entry is { tab: HTMLElement; item: TabItem } => Boolean(entry.item) && !tabDisabled(entry.item!));
+    const at = enabled.findIndex(({ tab }) => tab === event.target || tab.contains(event.target as Node));
+    if (at < 0) return;
+    const last = enabled.length - 1;
     const next = { ArrowRight: at === last ? 0 : at + 1, ArrowLeft: at === 0 ? last : at - 1, Home: 0, End: last }[event.key];
     if (next === undefined) return;
     event.preventDefault();
+    const target = enabled[next]!;
     // A link opens with Enter. An arrow key only moves to it.
-    if (!items[next]!.href) onValueChange(items[next]!.value);
+    if (!target.item.href) setSelected(target.item.value);
     // The row already scrolls to a tab that is chosen. A link is not chosen yet, so the browser scrolls to it.
-    tabs[next]?.focus({ preventScroll: !items[next]!.href });
+    target.tab.focus({ preventScroll: !target.item.href });
   };
   const onLink = (event: MouseEvent, next: string) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
     event.preventDefault();
-    onValueChange(next);
+    setSelected(next);
   };
   const panel = items[chosen]?.panel;
   return (
-    <div className={`tm tm-tabs ${className}`} data-variant={variant} data-tone={tone} data-size={size}>
+    <div
+      {...props}
+      ref={setRootRef}
+      className={`tm tm-tabs ${className}`}
+      style={style}
+      data-variant={variant}
+      data-tone={tone}
+      data-size={size}
+      data-disabled={disabled || undefined}
+    >
       <div className="tm-tabs-frame">
         <div ref={root} role="tablist" aria-label={label} className="tm-tabs-row" onKeyDown={onKeyDown}>
           {items.map((item, i) => {
+            const isDisabled = tabDisabled(item);
             const tab = {
               role: "tab", id: `${id}-tab-${i}`, "aria-selected": i === chosen, "aria-controls": i === chosen && panel ? `${id}-panel` : undefined,
-              "aria-label": item.name, tabIndex: i === chosen ? 0 : -1, className: "tm-tab",
+              "aria-label": item.name, "aria-disabled": isDisabled ? "true" as const : undefined, "data-disabled": isDisabled || undefined,
+              tabIndex: !isDisabled && (i === chosen || (chosenDisabled && i === firstEnabled)) ? 0 : -1, className: "tm-tab",
             } as const;
             return item.href
-              ? <a key={item.value} {...tab} href={item.href} aria-current={i === chosen ? "page" : undefined} onClick={(event) => onLink(event, item.value)}><Words item={item} /></a>
-              : <button key={item.value} type="button" {...tab} onClick={() => onValueChange(item.value)}><Words item={item} /></button>;
+              ? (
+                <a
+                  key={item.value}
+                  {...tab}
+                  href={item.href}
+                  aria-current={i === chosen ? "page" : undefined}
+                  onClick={(event) => {
+                    if (isDisabled) {
+                      event.preventDefault();
+                      return;
+                    }
+                    onLink(event, item.value);
+                  }}
+                >
+                  <Words item={item} />
+                </a>
+              )
+              : (
+                <button
+                  key={item.value}
+                  type="button"
+                  {...tab}
+                  disabled={isDisabled || undefined}
+                  onClick={() => {
+                    if (!isDisabled) setSelected(item.value);
+                  }}
+                >
+                  <Words item={item} />
+                </button>
+              );
           })}
           <svg className="tm-stage" aria-hidden="true">
             <path data-p="body" className="tm-ink" />
@@ -502,7 +583,8 @@ export function Tabs({ label, value, onValueChange, items, variant = "pill", ton
           </div>}
         </div>
       </div>
-      {panel && <div key={value} id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-tab-${chosen}`} tabIndex={0} className="tm-tabs-panel" data-from={chosen < before.current ? "left" : chosen > before.current ? "right" : undefined}>{panel}</div>}
+      {panel && <div key={selected} id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-tab-${chosen}`} tabIndex={0} className="tm-tabs-panel" data-from={chosen < before.current ? "left" : chosen > before.current ? "right" : undefined}>{panel}</div>}
     </div>
   );
-}
+});
+Tabs.displayName = "Tabs";

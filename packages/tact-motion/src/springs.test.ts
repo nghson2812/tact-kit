@@ -1,9 +1,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildEyePath } from "./eyes.ts";
-import { resolveTactReaction } from "./contract.ts";
-import { MOOD_TARGETS, resolveTier } from "./moods.ts";
-import { createSpring, isSpringSettled, snapSpring, stepSpring } from "./springs.ts";
+import {
+  FIXED_DT,
+  clamp,
+  createSpring,
+  isSpringSettled,
+  mix,
+  seededNoise,
+  smoothstep,
+  snapSpring,
+  stepSpring,
+} from "./springs.ts";
+import { tune } from "./controls/scene.ts";
 
 test("spring converges and settles at target", () => {
   const s = createSpring(0, 320, 26);
@@ -23,40 +31,31 @@ test("snapSpring immediately reaches target with zero velocity", () => {
   assert.equal(isSpringSettled(s), true);
 });
 
-test("resolveTier separates micro, compact, and hero diameters", () => {
-  assert.equal(resolveTier(18), "micro");
-  assert.equal(resolveTier(28), "compact");
-  assert.equal(resolveTier(56), "hero");
+test("tune changes motion feel without losing position or speed", () => {
+  const s = createSpring(0.25, 100, 10);
+  s.d = 1.5;
+  tune(s, 0.8, 420, 30);
+  assert.equal(s.t, 0.8);
+  assert.equal(s.k, 420);
+  assert.equal(s.c, 30);
+  assert.equal(s.v, 0.25);
+  assert.equal(s.d, 1.5);
 });
 
-test("buildEyePath returns valid closed SVG paths for every mood", () => {
-  for (const [name, target] of Object.entries(MOOD_TARGETS)) {
-    const d = buildEyePath({
-      cx: 0,
-      cy: 0,
-      open: target.open,
-      widen: target.widen,
-      squeeze: target.squeeze,
-      side: 1,
-      scale: 1,
-      slant: target.slant,
-      curve: target.curve,
-      happy: target.happy,
-    });
-    assert.ok(d.startsWith("M") && d.endsWith("Z"), `invalid path for mood ${name}`);
-    assert.ok(!d.includes("NaN"), `NaN coordinates for mood ${name}`);
-  }
+test("clamp, mix, and smoothstep stay inside their ranges", () => {
+  assert.equal(FIXED_DT, 1 / 240);
+  assert.equal(clamp(-1), 0);
+  assert.equal(clamp(2), 1);
+  assert.equal(clamp(5, 2, 4), 4);
+  assert.equal(mix(10, 20, 0.25), 12.5);
+  assert.equal(smoothstep(0, 1, 0), 0);
+  assert.equal(smoothstep(0, 1, 0.5), 0.5);
+  assert.equal(smoothstep(0, 1, 1), 1);
 });
 
-test("resolveTactReaction maps pure UI states into default reactions", () => {
-  assert.equal(resolveTactReaction({ phase: "working" }).mood, "working");
-  assert.equal(resolveTactReaction({ phase: "error" }).mood, "caution");
-  assert.equal(resolveTactReaction({ phase: "done" }).mood, "done");
-  assert.equal(resolveTactReaction({ phase: "empty" }).mood, "peek");
-  assert.equal(resolveTactReaction({ phase: "empty" }, { emptyMood: "sleep" }).mood, "sleep");
-  assert.equal(resolveTactReaction({ open: false }).mood, "sleep");
-  assert.equal(resolveTactReaction({ open: true }).mood, "curious");
-  assert.equal(resolveTactReaction({ checked: true }).mood, "happy");
-  assert.equal(resolveTactReaction({ focused: true }).mood, "curious");
-  assert.ok(resolveTactReaction({ pressed: true }).impulse < 0);
+test("seededNoise is deterministic and in range", () => {
+  const a = seededNoise(42);
+  const b = seededNoise(42);
+  assert.equal(a, b);
+  assert.ok(a >= 0 && a < 1);
 });

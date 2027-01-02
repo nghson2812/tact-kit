@@ -1,7 +1,9 @@
-import { useEffect, useId, useLayoutEffect, useRef } from "react";
+"use client";
+import { forwardRef, useEffect, useId, useMemo, useRef, type ComponentProps, type MouseEvent } from "react";
 import { Ink, InkShape } from "./ink.tsx";
 import { Scene, clamp, mix, snapSpring, tune, useFinish, useScene, type Size } from "./scene.ts";
 import { Boot, place } from "./things.tsx";
+import { composeHandlers, mergeRefs, useIsomorphicLayoutEffect } from "./utils.ts";
 
 const HOME = 22;
 const HOLE = { x: 63, y: 42, rx: 14, ry: 4.6 };
@@ -330,7 +332,7 @@ class LoadMoreScene extends Scene {
   }
 }
 
-export type LoadMoreButtonProps = {
+export type LoadMoreButtonProps = Omit<ComponentProps<"button">, "children" | "disabled"> & {
   loading: boolean;
   onLoad: () => void;
   /**
@@ -345,15 +347,33 @@ export type LoadMoreButtonProps = {
   end?: boolean;
   labels?: { loadMore?: string; loadingMore?: string; offline?: string; failed?: string; end?: string };
   size?: Size;
-  className?: string;
+  /** Disable the button in addition to the offline state. */
+  disabled?: boolean;
 };
 
-export function LoadMoreButton({ loading, onLoad, onFinished, online = true, failed = false, end = false, labels, size = "default", className = "" }: LoadMoreButtonProps) {
+export const LoadMoreButton = forwardRef<HTMLButtonElement, LoadMoreButtonProps>(function LoadMoreButton(
+  {
+    loading,
+    onLoad,
+    onFinished,
+    online = true,
+    failed = false,
+    end = false,
+    labels,
+    size = "default",
+    className = "",
+    disabled = false,
+    onClick,
+    ...props
+  },
+  forwardedRef,
+) {
   const [root, scene] = useScene<HTMLButtonElement, LoadMoreScene>(() => new LoadMoreScene(end, online));
   const clip = useId();
   const was = useRef(false);
   const seen = useFinish();
   const finished = useRef(onFinished);
+  const setRef = useMemo(() => mergeRefs<HTMLButtonElement>(root, forwardedRef), [root, forwardedRef]);
   useEffect(() => {
     finished.current = onFinished;
   });
@@ -379,10 +399,27 @@ export function LoadMoreButton({ loading, onLoad, onFinished, online = true, fai
   };
   const state = !online ? "offline" : loading ? "loading" : failed ? "failed" : end ? "end" : "more";
   const still = loading || end;
-  useLayoutEffect(() => scene.say(state), [scene, state, words[state]]);
+  const isDisabled = disabled || !online;
+  useIsomorphicLayoutEffect(() => scene.say(state), [scene, state, words[state]]);
+  const handleClick = () => {
+    if (isDisabled || still) return;
+    onLoad();
+  };
+  const handleClickEvent = composeHandlers<MouseEvent<HTMLButtonElement>>(onClick, handleClick);
   return (
     <>
-      <button ref={root} type="button" className={`tm tm-button tm-more ${className}`} data-size={size} data-state={state} disabled={!online} aria-busy={loading} aria-disabled={still || undefined} onClick={() => !still && onLoad()}>
+      <button
+        {...props}
+        ref={setRef}
+        type="button"
+        className={`tm tm-button tm-more ${className}`}
+        data-size={size}
+        data-state={state}
+        disabled={isDisabled}
+        aria-busy={loading}
+        aria-disabled={isDisabled || still || undefined}
+        onClick={handleClickEvent}
+      >
         <span className="tm-more-window"><span data-p="words" className="tm-more-words">
           {(Object.keys(words) as (keyof typeof words)[]).map((key) => (
             <span key={key} data-p={key} className={key === state ? "" : "tm-hidden"} aria-hidden={key !== state || undefined}>{words[key]}</span>
@@ -410,4 +447,4 @@ export function LoadMoreButton({ loading, onLoad, onFinished, online = true, fai
       <span className="tm-sr" role="status">{state === "more" ? "" : words[state]}</span>
     </>
   );
-}
+});

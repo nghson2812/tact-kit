@@ -1,7 +1,9 @@
-import { type ReactNode } from "react";
+"use client";
+import { forwardRef, useMemo, type ComponentPropsWithoutRef, type ReactNode } from "react";
 import { Ink, InkShape } from "./ink.tsx";
 import { Scene, clamp, mix, tune, useScene, type Size } from "./scene.ts";
 import { place } from "./things.tsx";
+import { mergeRefs } from "./utils.ts";
 
 const X = 60;
 const RIM = 58;
@@ -24,12 +26,17 @@ class EmptyScene extends Scene {
 
   override mount(root: HTMLElement) {
     const stop = super.mount(root);
-    const seen = new IntersectionObserver((entries) => {
-      if (!entries.some((entry) => entry.isIntersecting)) return;
-      seen.disconnect();
+    let seen: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver === "undefined") {
       this.open();
-    }, { threshold: 0.4 });
-    seen.observe(root);
+    } else {
+      seen = new IntersectionObserver((entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        seen?.disconnect();
+        this.open();
+      }, { threshold: 0.4 });
+      seen.observe(root);
+    }
     // The action below the words wakes his interest.
     const frame = root.parentElement!;
     const action = frame.querySelector(".tm-vacant-action");
@@ -42,7 +49,7 @@ class EmptyScene extends Scene {
     action?.addEventListener("focusout", calm);
     root.addEventListener("pointerdown", poke);
     return () => {
-      seen.disconnect();
+      seen?.disconnect();
       action?.removeEventListener("pointerenter", hope);
       action?.removeEventListener("focusin", hope);
       action?.removeEventListener("pointerleave", calm);
@@ -166,21 +173,24 @@ class EmptyScene extends Scene {
   }
 }
 
-export type EmptyStateProps = {
+export type EmptyStateProps = Omit<ComponentPropsWithoutRef<"div">, "children" | "title"> & {
   title: string;
   text?: ReactNode;
   action?: ReactNode;
   /** The heading level that fits the page. */
   level?: "h2" | "h3" | "p";
   size?: Size;
-  className?: string;
 };
 
-export function EmptyState({ title, text, action, level: Title = "h2", size = "default", className = "" }: EmptyStateProps) {
+export const EmptyState = forwardRef<HTMLDivElement, EmptyStateProps>(function EmptyState(
+  { title, text, action, level: Title = "h2", size = "default", className = "", style, ...props },
+  ref,
+) {
   const [root] = useScene<HTMLSpanElement, EmptyScene>(() => new EmptyScene());
+  const mergedRef = useMemo(() => mergeRefs<HTMLDivElement>(ref), [ref]);
   const wing = "M0 0C-3 -8 -11 -9 -12 -4C-12 0 -7 2 -4 1C-8 3 -8 7 -5 7C-2 7 0 3 0 0Z";
   return (
-    <div className={`tm tm-vacant ${className}`} data-size={size}>
+    <div {...props} ref={mergedRef} className={`tm tm-vacant ${className}`} style={style} data-size={size}>
       <span ref={root} className="tm-vacant-scene" aria-hidden="true">
         <svg className="tm-stage">
           <g data-p="back">
@@ -206,4 +216,4 @@ export function EmptyState({ title, text, action, level: Title = "h2", size = "d
       {action && <div className="tm-vacant-action">{action}</div>}
     </div>
   );
-}
+});

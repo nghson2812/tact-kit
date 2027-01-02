@@ -1,8 +1,11 @@
-import { useEffect, useId, useRef, type ComponentProps } from "react";
+"use client";
+import * as React from "react";
+import type { ComponentProps } from "react";
 import { caretX } from "./caret.ts";
 import { Ink, InkShape } from "./ink.tsx";
 import { FoundNote, Magnifier, Sparkles, drawSparkles, place } from "./things.tsx";
 import { Scene, clamp, prefersReduced, smoothstep, snapSpring, tune, useScene, type Size } from "./scene.ts";
+import { composeHandlers, mergeRefs, useControllableState, useIsomorphicLayoutEffect } from "./utils.ts";
 
 export type SearchStatus = "idle" | "searching" | "found" | "empty";
 const HOME_X = 28;
@@ -235,72 +238,85 @@ class SearchScene extends Scene {
   }
 }
 
-type SearchFieldProps = Omit<ComponentProps<"input">, "value" | "onChange" | "size"> & {
+export type SearchFieldProps = Omit<ComponentProps<"input">, "value" | "defaultValue" | "size" | "ref"> & {
   label: string;
-  value: string;
-  onValueChange: (value: string) => void;
+  value?: string;
+  defaultValue?: string;
+  onValueChange?: (value: string) => void;
   status?: SearchStatus;
   /** The number of results. It shows in the field after a find. */
   count?: number;
   /** The result in words, for a screen reader. */
   message?: string;
   size?: Size;
+  labels?: {
+    clear?: string;
+    searching?: string;
+    found?: (count: number) => string;
+    empty?: string;
+  };
 };
 
-export function SearchField({ label, value, onValueChange, status = "idle", message, count, size: scale = "default", className = "", id, onFocus, onBlur, ...props }: SearchFieldProps) {
-  const auto = useId();
-  const input = useRef<HTMLInputElement>(null);
+export const SearchField = React.forwardRef<HTMLInputElement, SearchFieldProps>(function SearchField(
+  { label, value, defaultValue, onValueChange, status = "idle", message, count, labels, size: scale = "default", className = "", style, id, onFocus, onBlur, onChange, onKeyDown, onSelect, ...props },
+  forwardedRef,
+) {
+  const auto = React.useId();
+  const key = id ?? auto;
+  const input = React.useRef<HTMLInputElement>(null);
+  const ref = React.useMemo(() => mergeRefs(forwardedRef, input), [forwardedRef]);
+  const [current, setValue] = useControllableState<string>({ value, defaultValue: defaultValue ?? "", onChange: onValueChange });
   const [root, scene] = useScene<HTMLDivElement, SearchScene>(() => new SearchScene());
-  useEffect(() => scene.set(status), [scene, status]);
+  React.useEffect(() => scene.set(status), [scene, status]);
   // Keep the last number while the badge fades out.
-  const lastCount = useRef(count);
-  if (status === "found") lastCount.current = count;
+  const lastCount = React.useRef<number | undefined>(count);
+  useIsomorphicLayoutEffect(() => {
+    if (status === "found") lastCount.current = count;
+  }, [status, count]);
+  const shownCount = status === "found" ? count : lastCount.current;
+  const clearLabel = labels?.clear ?? `Clear ${label.toLowerCase()}`;
+  const foundText = (n: number | undefined) => (n === undefined ? (labels?.found ? labels.found(0) : "Found") : labels?.found ? labels.found(n) : `${n} found`);
+  const live = message ?? (status === "searching" ? labels?.searching ?? "Searching" : status === "found" ? foundText(count) : status === "empty" ? labels?.empty ?? "No results" : "");
   const clear = () => {
-    onValueChange("");
+    setValue("");
     scene.key(0);
     input.current?.focus();
   };
   return (
-    <div className={`tm tm-group ${className}`} data-size={scale}>
-      <label className="tm-label" htmlFor={id ?? auto}>{label}</label>
+    <div className={`tm tm-group ${className}`} data-size={scale} style={style}>
+      <label className="tm-label" htmlFor={key}>{label}</label>
       <div ref={root} className="tm-search">
         <svg className="tm-stage tm-behind" aria-hidden="true"><g data-p="back"><g data-p="actor"><Sparkles /><InkShape name="scout" /><Magnifier /><FoundNote /></g></g></svg>
         <div className="tm-field" data-status={status}>
           <input
             {...props}
-            ref={input}
-            id={id ?? auto}
+            ref={ref}
+            id={key}
             type="text"
             role="searchbox"
             enterKeyHint="search"
             autoComplete="off"
-            value={value}
-            onChange={(event) => {
-              onValueChange(event.target.value);
+            value={current}
+            onChange={composeHandlers(onChange, (event) => {
+              setValue(event.target.value);
               scene.key(caretX(event.target));
-            }}
-            onSelect={(event) => {
+            })}
+            onSelect={composeHandlers(onSelect, (event) => {
               scene.caret = caretX(event.currentTarget) / scene.s;
               scene.wake();
-            }}
-            onKeyDown={(event) => {
-              if (event.key === "Escape" && value) {
+            })}
+            onKeyDown={composeHandlers(onKeyDown, (event) => {
+              if (event.key === "Escape" && current) {
                 event.preventDefault();
                 clear();
               }
-            }}
-            onFocus={(event) => {
-              scene.focus(true);
-              onFocus?.(event);
-            }}
-            onBlur={(event) => {
-              scene.focus(false);
-              onBlur?.(event);
-            }}
+            })}
+            onFocus={composeHandlers(onFocus, () => scene.focus(true))}
+            onBlur={composeHandlers(onBlur, () => scene.focus(false))}
           />
-          <span data-p="badge" className="tm-badge" aria-hidden="true">{lastCount.current === undefined ? "Found" : `${lastCount.current} found`}</span>
-          {value && (
-            <button type="button" className="tm-clear" aria-label={`Clear ${label.toLowerCase()}`} onClick={clear}>
+          <span data-p="badge" className="tm-badge" aria-hidden="true">{foundText(shownCount)}</span>
+          {current && (
+            <button type="button" className="tm-clear" aria-label={clearLabel} onClick={clear}>
               <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
             </button>
           )}
@@ -308,7 +324,7 @@ export function SearchField({ label, value, onValueChange, status = "idle", mess
         </div>
         <svg className="tm-stage tm-front" aria-hidden="true"><g data-p="front" /></svg>
       </div>
-      <span className="tm-sr" role="status">{message}</span>
+      <span className="tm-sr" role="status" aria-live="polite">{live}</span>
     </div>
   );
-}
+});

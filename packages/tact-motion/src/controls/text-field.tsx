@@ -1,7 +1,10 @@
-import { useEffect, useId, useRef, type ComponentProps, type ReactNode } from "react";
+"use client";
+import * as React from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { caretX } from "./caret.ts";
 import { Ink, InkShape } from "./ink.tsx";
 import { Scene, clamp, snapSpring, tune, useScene, type Size } from "./scene.ts";
+import { composeHandlers, mergeRefs, useControllableState, useIsomorphicLayoutEffect } from "./utils.ts";
 
 export type FieldStatus = "idle" | "checking" | "valid" | "error";
 /** Behind the field, and above its top edge. */
@@ -119,10 +122,11 @@ class TextScene extends Scene {
   }
 }
 
-export type TextFieldProps = Omit<ComponentProps<"input">, "value" | "onChange" | "size"> & {
+export type TextFieldProps = Omit<ComponentProps<"input">, "value" | "defaultValue" | "size" | "ref"> & {
   label: string;
-  value: string;
-  onValueChange: (value: string) => void;
+  value?: string;
+  defaultValue?: string;
+  onValueChange?: (value: string) => void;
   /** Help below the field. An error takes its place. */
   help?: ReactNode;
   /** What is wrong, and what to do. It also sets the status to "error". */
@@ -131,52 +135,64 @@ export type TextFieldProps = Omit<ComponentProps<"input">, "value" | "onChange" 
   /** False keeps the field without Ink. */
   face?: boolean;
   size?: Size;
+  /** Screen reader status words for the checking and valid states. */
+  labels?: {
+    checking?: string;
+    valid?: string;
+  };
 };
 
-export function TextField({ label, value, onValueChange, help, error, status: given = "idle", face = true, size = "default", className = "", id, required, onFocus, onBlur, onPointerDown, onSelect, ...props }: TextFieldProps) {
-  const auto = useId();
+export const TextField = React.forwardRef<HTMLInputElement, TextFieldProps>(function TextField(
+  { label, value, defaultValue, onValueChange, help, error, status: given = "idle", face = true, size = "default", labels, className = "", style, id, required, onFocus, onBlur, onPointerDown, onSelect, onChange, ...props },
+  forwardedRef,
+) {
+  const auto = React.useId();
   const key = id ?? auto;
   const status = error ? "error" : given;
+  const [current, setValue] = useControllableState<string>({ value, defaultValue: defaultValue ?? "", onChange: onValueChange });
   const [root, scene] = useScene<HTMLDivElement, TextScene>(() => new TextScene(status, face));
-  const pressed = useRef<number | undefined>(undefined);
-  useEffect(() => scene.set(status), [scene, status]);
+  const pressed = React.useRef<number | undefined>(undefined);
+  const ref = React.useMemo(() => mergeRefs(forwardedRef), [forwardedRef]);
+  React.useEffect(() => scene.set(status), [scene, status]);
   // The old words stay while the line closes.
-  const last = useRef(error);
-  if (error) last.current = error;
+  const last = React.useRef(error);
+  useIsomorphicLayoutEffect(() => {
+    if (error) last.current = error;
+  }, [error]);
+  const describedBy = [props["aria-describedby"], error ? `${key}-error` : help ? `${key}-help` : ""].filter(Boolean).join(" ") || undefined;
+  const live = status === "checking" ? labels?.checking ?? "Checking" : status === "valid" ? labels?.valid ?? "Valid" : "";
   return (
-    <div className={`tm tm-group tm-entry ${className}`} data-size={size} data-status={status}>
+    <div className={`tm tm-group tm-entry ${className}`} data-size={size} data-status={status} style={style}>
       <label className="tm-label" htmlFor={key}>{label}{required && <span aria-hidden="true"> *</span>}</label>
       <div ref={root} className="tm-search">
         <svg className="tm-stage tm-behind" aria-hidden="true"><InkShape name="ink" /></svg>
         <div className="tm-field">
           <input
             {...props}
+            ref={ref}
             id={key}
             required={required}
-            value={value}
-            aria-invalid={status === "error" || undefined}
-            aria-describedby={[props["aria-describedby"], error ? `${key}-error` : help ? `${key}-help` : ""].filter(Boolean).join(" ") || undefined}
-            onChange={(event) => {
-              onValueChange(event.target.value);
+            value={current}
+            aria-busy={status === "checking" || undefined}
+            aria-invalid={status === "error" ? true : props["aria-invalid"]}
+            aria-describedby={describedBy}
+            onChange={composeHandlers(onChange, (event) => {
+              setValue(event.target.value);
               scene.key(caretX(event.target), true);
-            }}
-            onSelect={(event) => {
+            })}
+            onSelect={composeHandlers(onSelect, (event) => {
               scene.key(caretX(event.currentTarget), false);
-              onSelect?.(event);
-            }}
-            onPointerDown={(event) => {
+            })}
+            onPointerDown={composeHandlers(onPointerDown, (event) => {
               pressed.current = event.clientX - event.currentTarget.getBoundingClientRect().left;
-              onPointerDown?.(event);
-            }}
-            onFocus={(event) => {
+            })}
+            onFocus={composeHandlers(onFocus, () => {
               scene.focus(true, pressed.current);
               pressed.current = undefined;
-              onFocus?.(event);
-            }}
-            onBlur={(event) => {
+            })}
+            onBlur={composeHandlers(onBlur, () => {
               scene.focus(false);
-              onBlur?.(event);
-            }}
+            })}
           />
           <span data-p="ring" className="tm-entry-ring" aria-hidden="true" />
           <span className="tm-entry-sign" aria-hidden="true">
@@ -189,6 +205,7 @@ export function TextField({ label, value, onValueChange, help, error, status: gi
       {/* The help closes while the error opens, so the page below does not jump. */}
       {help && <div className="tm-entry-fold" data-open={!error} aria-hidden={Boolean(error) || undefined}><p id={`${key}-help`}>{help}</p></div>}
       <div className="tm-entry-fold tm-entry-error" data-open={Boolean(error)}>{error ? <p key={error} id={`${key}-error`} role="alert">{error}</p> : <p aria-hidden="true">{last.current}</p>}</div>
+      <span className="tm-sr" role="status" aria-live="polite">{live}</span>
     </div>
   );
-}
+});

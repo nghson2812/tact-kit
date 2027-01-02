@@ -1,7 +1,9 @@
-import { useEffect } from "react";
+"use client";
+import { forwardRef, useEffect, useMemo, type ComponentPropsWithoutRef } from "react";
 import { Ink, InkShape } from "./ink.tsx";
 import { Scene, clamp, mix, useScene, type Size } from "./scene.ts";
 import { Sparkles, drawSparkles } from "./things.tsx";
+import { mergeRefs } from "./utils.ts";
 
 const MID = 32;
 const FLIGHT = 0.6;
@@ -125,7 +127,7 @@ class LoadingScene extends Scene {
   }
 }
 
-type LoadingProps = {
+export type LoadingProps = Omit<ComponentPropsWithoutRef<"div">, "children"> & {
   /** What loads, in words. */
   label: string;
   /** Set it for the short moment before the content replaces the loader. */
@@ -134,14 +136,24 @@ type LoadingProps = {
   /** Show Ink only. A screen reader still gets the label. */
   hideLabel?: boolean;
   size?: Size;
-  className?: string;
 };
 
-export function Loading({ label, done = false, doneLabel = "Ready", hideLabel = false, size = "default", className = "" }: LoadingProps) {
+export const Loading = forwardRef<HTMLDivElement, LoadingProps>(function Loading(
+  { label, done = false, doneLabel = "Ready", hideLabel = false, size = "default", className = "", style, role, ...props },
+  ref,
+) {
   const [root, scene] = useScene<HTMLSpanElement, LoadingScene>(() => new LoadingScene());
+  const mergedRef = useMemo(() => mergeRefs<HTMLDivElement>(ref), [ref]);
   useEffect(() => scene.set(done), [scene, done]);
   return (
-    <div className={`tm tm-loading ${className}`} data-size={size} role="status">
+    <div
+      {...props}
+      ref={mergedRef}
+      className={`tm tm-loading ${className}`}
+      style={style}
+      data-size={size}
+      role={role ?? "status"}
+    >
       <span ref={root} className="tm-juggle" aria-hidden="true">
         <svg className="tm-stage">
           <Sparkles />
@@ -152,4 +164,4 @@ export function Loading({ label, done = false, doneLabel = "Ready", hideLabel = 
       <span className={hideLabel ? "tm-sr" : "tm-loading-label"}>{done ? doneLabel : label}</span>
     </div>
   );
-}
+});

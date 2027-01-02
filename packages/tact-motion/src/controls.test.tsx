@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import * as controls from "./controls/index.ts";
 
-const { ActionButton, Checkbox, CopyButton, DayNightSwitch, DeleteButton, Disclosure, EmptyState, FileUpload, Heading, Highlight, LoadMoreButton, Loading, Notice, PasswordField, PlainSwitch, Progress, RisingText, RollingText, SearchField, StatusBadge, Switch, Tabs, TextField, Toaster } = controls;
+const { ActionButton, Checkbox, CopyButton, DayNightSwitch, DeleteButton, Disclosure, DisclosureGroup, EmptyState, FileUpload, Heading, Highlight, LoadMoreButton, Loading, Notice, PasswordField, PinInput, PlainSwitch, Progress, Rating, RisingText, RollingText, SearchField, Select, Slider, StatusBadge, Stepper, Switch, Tabs, TextField, Toaster } = controls;
 void React;
 const none = () => {};
 
@@ -14,6 +14,12 @@ const samples = {
   CopyButton: [<CopyButton value="a">Copy link</CopyButton>, /<button[^>]*>.*Copy link/s],
   DeleteButton: [<DeleteButton>Hold to delete</DeleteButton>, /<button/],
   Disclosure: [<Disclosure summary="Why?">Because.</Disclosure>, /aria-expanded="false"/],
+  DisclosureGroup: [<DisclosureGroup><Disclosure summary="Why?" defaultOpen>Because.</Disclosure></DisclosureGroup>, /tm-fold-group.*aria-expanded="true"/s],
+  Select: [<Select label="Region" options={[{ value: "us", label: "US East" }, { value: "eu", label: "EU West" }]} defaultValue="us" />, /aria-haspopup="listbox"/],
+  Slider: [<Slider label="Volume" defaultValue={50} />, /role="slider"/],
+  Rating: [<Rating label="Score" defaultValue={4} />, /role="radiogroup"/],
+  PinInput: [<PinInput label="Code" defaultValue="12" />, /tm-pin-box/],
+  Stepper: [<Stepper label="Seats" defaultValue={2} min={1} max={10} />, /tm-stepper-shell/],
   EmptyState: [<EmptyState title="No notes yet" text="Your notes show here." />, /No notes yet/],
   FileUpload: [<FileUpload label="Choose files" files={[]} onFiles={none} onRemove={none} onRetry={none} />, /type="file"/],
   LoadMoreButton: [<LoadMoreButton loading={false} onLoad={none} />, /<button/],

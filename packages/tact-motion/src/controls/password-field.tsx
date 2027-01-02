@@ -1,7 +1,10 @@
-import { useEffect, useId, useRef, useState, type ComponentProps } from "react";
+"use client";
+import * as React from "react";
+import type { ComponentProps } from "react";
 import { Ink, InkShape } from "./ink.tsx";
 import { Scene, clamp, tune, useScene, type Size } from "./scene.ts";
 import { Flashlight, place } from "./things.tsx";
+import { composeHandlers, mergeRefs, useControllableState, useIsomorphicLayoutEffect } from "./utils.ts";
 
 const UP = 82;
 const Y = 27;
@@ -148,31 +151,51 @@ class PasswordScene extends Scene {
   }
 }
 
-type PasswordFieldProps = Omit<ComponentProps<"input">, "value" | "onChange" | "type" | "size"> & {
+export type PasswordFieldProps = Omit<ComponentProps<"input">, "value" | "defaultValue" | "type" | "size" | "ref"> & {
   label: string;
-  value: string;
-  onValueChange: (value: string) => void;
+  value?: string;
+  defaultValue?: string;
+  onValueChange?: (value: string) => void;
   visible?: boolean;
   onVisibleChange?: (visible: boolean) => void;
+  /** What is wrong, and what to do. It also marks the input invalid. */
+  error?: string;
+  /** Help below the field. An error takes its place. */
+  help?: string;
   size?: Size;
+  labels?: {
+    show?: string;
+    hide?: string;
+  };
 };
 
-export function PasswordField({ label, value, onValueChange, visible, onVisibleChange, size = "default", className = "", id, ...props }: PasswordFieldProps) {
-  const auto = useId();
-  const light = useId();
-  const [own, setOwn] = useState(false);
+export const PasswordField = React.forwardRef<HTMLInputElement, PasswordFieldProps>(function PasswordField(
+  { label, value, defaultValue, onValueChange, visible, onVisibleChange, error, help, size = "default", labels, className = "", style, id, onChange, onScroll, ...props },
+  forwardedRef,
+) {
+  const auto = React.useId();
+  const light = React.useId();
+  const inputId = id ?? auto;
+  const [own, setOwn] = React.useState(false);
   const shown = visible ?? own;
-  const input = useRef<HTMLInputElement>(null);
-  const dots = useRef<HTMLSpanElement>(null);
+  const input = React.useRef<HTMLInputElement>(null);
+  const dots = React.useRef<HTMLSpanElement>(null);
+  const ref = React.useMemo(() => mergeRefs(forwardedRef, input), [forwardedRef]);
+  const [current, setValue] = useControllableState<string>({ value, defaultValue: defaultValue ?? "", onChange: onValueChange });
   const [root, scene] = useScene<HTMLDivElement, PasswordScene>(() => {
     const made = new PasswordScene();
     made.init(shown);
     return made;
   });
-  useEffect(() => scene.toggle(shown), [scene, shown]);
+  React.useEffect(() => scene.toggle(shown), [scene, shown]);
+  const lastError = React.useRef(error);
+  useIsomorphicLayoutEffect(() => {
+    if (error) lastError.current = error;
+  }, [error]);
+  const describedBy = [props["aria-describedby"], error ? `${inputId}-error` : help ? `${inputId}-help` : ""].filter(Boolean).join(" ") || undefined;
   return (
-    <div className={`tm tm-group ${className}`} data-size={size}>
-      <label className="tm-label" htmlFor={id ?? auto}>{label}</label>
+    <div className={`tm tm-group tm-entry ${className}`} data-size={size} data-status={error ? "error" : undefined} style={style}>
+      <label className="tm-label" htmlFor={inputId}>{label}</label>
       <div ref={root} className="tm-field tm-password" data-visible={shown || undefined}>
         <svg className="tm-stage" aria-hidden="true">
           <rect data-p="shade" className="tm-shade" width="100%" height="100%" />
@@ -184,25 +207,30 @@ export function PasswordField({ label, value, onValueChange, visible, onVisibleC
           spellCheck={false}
           autoCapitalize="none"
           {...props}
-          ref={input}
-          id={id ?? auto}
+          ref={ref}
+          id={inputId}
           data-p="input"
           type={shown ? "text" : "password"}
-          value={value}
-          onChange={(event) => {
-            onValueChange(event.target.value);
+          value={current}
+          aria-invalid={error ? true : props["aria-invalid"]}
+          aria-describedby={describedBy}
+          onChange={composeHandlers(onChange, (event) => {
+            setValue(event.target.value);
             scene.type(event.target.selectionStart ?? 0);
-          }}
-          onScroll={(event) => {
+          })}
+          onScroll={composeHandlers(onScroll, (event) => {
             if (dots.current) dots.current.scrollLeft = event.currentTarget.scrollLeft;
-          }}
+          })}
         />
-        <span ref={dots} data-p="dots" className="tm-dots" aria-hidden="true">{"•".repeat([...value].length)}</span>
+        <span ref={dots} data-p="dots" className="tm-dots" aria-hidden="true">{"•".repeat([...current].length)}</span>
         <svg className="tm-stage" aria-hidden="true"><Flashlight /><InkShape name="ink" /></svg>
         <button
           type="button"
           className="tm-reveal"
-          aria-label={shown ? "Hide password" : "Show password"}
+          disabled={props.disabled}
+          aria-label={shown ? labels?.hide ?? "Hide password" : labels?.show ?? "Show password"}
+          aria-pressed={shown}
+          aria-controls={inputId}
           onPointerEnter={(event) => event.pointerType === "mouse" && scene.point(true)}
           onPointerLeave={() => scene.point(false)}
           onClick={() => {
@@ -211,6 +239,8 @@ export function PasswordField({ label, value, onValueChange, visible, onVisibleC
           }}
         />
       </div>
+      {help && <div className="tm-entry-fold" data-open={!error} aria-hidden={Boolean(error) || undefined}><p id={`${inputId}-help`}>{help}</p></div>}
+      <div className="tm-entry-fold tm-entry-error" data-open={Boolean(error)}>{error ? <p key={error} id={`${inputId}-error`} role="alert">{error}</p> : <p aria-hidden="true">{lastError.current}</p>}</div>
     </div>
   );
-}
+});

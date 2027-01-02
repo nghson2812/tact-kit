@@ -1,4 +1,6 @@
+"use client";
 /** Ink: a smooth ball with two eyes. Every pose is a spring target, so any mood can melt into any other. */
+import type { ReactNode } from "react";
 import { clamp, type Scene, type Spring } from "./scene.ts";
 
 /** One eye on a 46-unit ball: half width, half height, bend, pinch, stroke weight, inward lean, spread. */
@@ -27,12 +29,13 @@ const moods = {
 export type Mood = keyof typeof moods;
 const SHUT = new Set<Mood>(["joy", "sleep", "strain", "drowsy"]);
 
-export function InkShape({ name }: { name: string }) {
+/** `body` replaces the ball with another shape of the same size, for example a star. */
+export function InkShape({ name, body }: { name: string; body?: ReactNode }) {
   return (
     <g data-p={name}>
       <ellipse className="tm-shadow" />
       <g>
-        <circle className="tm-ink" r="46" />
+        {body ?? <circle className="tm-ink" r="46" />}
         <g>
           <path className="tm-eye" />
           <path className="tm-eye" />
@@ -57,6 +60,8 @@ export class Ink {
   readonly lookY: Spring;
   mood: Mood = "normal";
   alpha = 1;
+  /** How much of the face shows. Zero is a plain body without eyes. */
+  awake = 1;
   /** Which side the body presses on while it squashes. */
   leanX = 0;
   /** The walls of the control. A squashed body stays between them. */
@@ -129,7 +134,7 @@ export class Ink {
     return speed;
   }
   blink(time: number) {
-    if (!SHUT.has(this.mood)) this.blinkAt = time;
+    if (!SHUT.has(this.mood) && this.awake > 0.1) this.blinkAt = time;
   }
   blinking(time: number) {
     return time - this.blinkAt < 0.2;
@@ -178,6 +183,7 @@ export class Ink {
       "transform",
       `rotate(${n(this.tilt.v)}) translate(${n(eyeX)} ${n(eyeY)}) scale(${n(1.24 + 0.34 * clamp(1 - this.scene.s, 0, 0.4))})`,
     );
+    face.style.opacity = this.awake >= 1 ? "" : n(clamp(this.awake));
     this.eyes.forEach((eye, i) => {
       const side = i === 0 ? -1 : 1;
       const [w, high, bend, pinch, weight, lean, spread] = eye.map((spring) => spring.v) as unknown as Eye;

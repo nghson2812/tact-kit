@@ -1,6 +1,8 @@
-import { useEffect, useId, type ReactNode } from "react";
+"use client";
+import { forwardRef, useEffect, useId, useMemo, type ComponentPropsWithoutRef, type ReactNode } from "react";
 import { Ink, InkShape, Sweat, drawSweat } from "./ink.tsx";
 import { Scene, clamp, tune, useScene, type Size } from "./scene.ts";
+import { mergeRefs } from "./utils.ts";
 
 const LINE = 45;
 const EDGE = 9;
@@ -168,25 +170,31 @@ class ProgressScene extends Scene {
   }
 }
 
-type ProgressProps = {
+export type ProgressProps = Omit<ComponentPropsWithoutRef<"div">, "children"> & {
   value: number;
   max?: number;
   label: ReactNode;
   /** The value in words, on the right. */
   text?: ReactNode;
+  /** The value in words for screen readers. Defaults to a rounded percentage. */
+  valueText?: string;
   /** True while work continues. Without a new value, Ink then has to balance. */
   active?: boolean;
   size?: Size;
-  className?: string;
 };
 
-export function Progress({ value, max = 100, label, text, active = false, size = "default", className = "" }: ProgressProps) {
+export const Progress = forwardRef<HTMLDivElement, ProgressProps>(function Progress(
+  { value, max = 100, label, text, valueText, active = false, size = "default", className = "", style, ...props },
+  ref,
+) {
   const id = useId();
   const share = max > 0 ? clamp(value / max) : 0;
+  const pct = share * 100;
   const [root, scene] = useScene<HTMLDivElement, ProgressScene>(() => new ProgressScene());
+  const mergedRef = useMemo(() => mergeRefs<HTMLDivElement>(ref), [ref]);
   useEffect(() => scene.set(share, active), [scene, share, active]);
   return (
-    <div className={`tm tm-group ${className}`} data-size={size}>
+    <div {...props} ref={mergedRef} className={`tm tm-group ${className}`} style={style} data-size={size}>
       <div
         ref={root}
         className="tm-progress"
@@ -195,6 +203,7 @@ export function Progress({ value, max = 100, label, text, active = false, size =
         aria-valuemin={0}
         aria-valuemax={max}
         aria-valuenow={Math.round(share * max)}
+        aria-valuetext={valueText ?? `${Math.round(pct)}%`}
         data-complete={share >= 1 || undefined}
       >
         <svg className="tm-stage" aria-hidden="true">
@@ -207,4 +216,4 @@ export function Progress({ value, max = 100, label, text, active = false, size =
       <div className="tm-row"><span id={id} className="tm-label">{label}</span><span className="tm-value">{text}</span></div>
     </div>
   );
-}
+});

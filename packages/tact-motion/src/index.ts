@@ -1,52 +1,82 @@
-export { DotCharacter, type DotCharacterProps } from "./DotCharacter.tsx";
-export { CopyDotButton, type CopyDotButtonProps } from "./CopyDotButton.tsx";
-export { FocusDotToggle, type FocusDotToggleProps } from "./FocusDotToggle.tsx";
-export { DotSwitch, type DotSwitchProps } from "./DotSwitch.tsx";
-export { HoldDotButton, type HoldDotButtonProps } from "./HoldDotButton.tsx";
-export { WaterlineProgress, type WaterlineProgressProps } from "./WaterlineProgress.tsx";
-export { DotIndicator, type DotIndicatorProps } from "./DotIndicator.tsx";
-export { DotLoader, type DotLoaderProps } from "./DotLoader.tsx";
-export { DotEmptyState, type DotEmptyStateProps } from "./DotEmptyState.tsx";
-export { DotActionButton, type DotActionButtonProps } from "./DotActionButton.tsx";
-export { DotTabRail, type DotTabRailProps } from "./DotTabRail.tsx";
-export { DotSearchCompanion, type DotSearchCompanionProps } from "./DotSearchCompanion.tsx";
-export { TactPress, type TactPressProps } from "./TactPress.tsx";
+"use client";
+// Next.js App Router rejects `export *` inside a "use client" boundary, so the
+// root entrypoint re-exports every control and type by name.
 export {
-  DotDirectorProvider,
-  useDailyDotMood,
-  useDirectorTone,
-  useHeroDotSlot,
-  type DotDirectorProviderProps,
-} from "./director.tsx";
-export {
-  resolveTactReaction,
-  type TactPhase,
-  type TactReaction,
-  type TactState,
-} from "./contract.ts";
-
-export { buildEyePath, type EyeParams } from "./eyes.ts";
-export {
-  MOOD_TARGETS,
-  TONE_TUNING,
-  resolveTier,
-  type CompanionMood,
-  type CompanionTier,
-  type CompanionTone,
-  type FaceTarget,
-  type ToneTuning,
-} from "./moods.ts";
-export {
-  FIXED_DT,
-  clamp,
-  createSpring,
-  isSpringSettled,
-  mix,
-  seededNoise,
-  smoothstep,
-  snapSpring,
-  stepSpring,
-  type Spring,
-} from "./springs.ts";
-export { isSchedulerRunning, wakeScheduler, type TickHandler } from "./scheduler.ts";
-export { isFinePointer, useReducedMotion } from "./media.ts";
+  Switch,
+  type SwitchProps,
+  PlainSwitch,
+  type PlainSwitchProps,
+  DayNightSwitch,
+  type DayNightSwitchProps,
+  CopyButton,
+  type CopyButtonProps,
+  type CopyButtonLabels,
+  DeleteButton,
+  type DeleteButtonProps,
+  SearchField,
+  type SearchFieldProps,
+  type SearchStatus,
+  TextField,
+  type TextFieldProps,
+  type FieldStatus,
+  StatusBadge,
+  type StatusBadgeProps,
+  type BadgeTone,
+  Loading,
+  type LoadingProps,
+  Progress,
+  type ProgressProps,
+  PasswordField,
+  type PasswordFieldProps,
+  ActionButton,
+  type ActionButtonProps,
+  type ActionButtonLabels,
+  Checkbox,
+  type CheckboxProps,
+  LoadMoreButton,
+  type LoadMoreButtonProps,
+  Toaster,
+  toast,
+  type ToasterProps,
+  type ToastTone,
+  type ToastLeave,
+  type ToastOptions,
+  type ToastItem,
+  type ToastLabels,
+  Notice,
+  type NoticeProps,
+  type NoticeTone,
+  EmptyState,
+  type EmptyStateProps,
+  Tabs,
+  type TabsProps,
+  type TabItem,
+  Disclosure,
+  DisclosureGroup,
+  type DisclosureProps,
+  type DisclosureGroupProps,
+  Select,
+  type SelectProps,
+  type SelectOption,
+  Slider,
+  type SliderProps,
+  Rating,
+  type RatingProps,
+  PinInput,
+  type PinInputProps,
+  type PinStatus,
+  Stepper,
+  type StepperProps,
+  FileUpload,
+  type FileUploadProps,
+  type UploadFile,
+  Heading,
+  Highlight,
+  RisingText,
+  RollingText,
+  type HeadingProps,
+  type HighlightProps,
+  type RisingTextProps,
+  type RollingTextProps,
+  type Size,
+} from "./controls/index.ts";

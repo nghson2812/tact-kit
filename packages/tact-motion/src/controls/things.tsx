@@ -1,3 +1,4 @@
+"use client";
 /** Things that Ink can hold. Each one is drawn around its own center, in stage units. */
 import { clamp } from "./scene.ts";
 

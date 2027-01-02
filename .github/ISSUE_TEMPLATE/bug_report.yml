@@ -1,0 +1,140 @@
+name: Bug report
+description: Report a reproducible problem in Tact Motion (Ink) or @tact-kit/ui.
+title: "bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a problem. A small, runnable reproduction makes fixes much faster. For security issues, please use the private process in SECURITY.md instead of this form.
+
+  - type: checkboxes
+    id: before-submitting
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues and pull requests and did not find a duplicate.
+          required: true
+        - label: I am using the latest published version and checked the README and CHANGELOG.
+          required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the bug and what you expected to happen instead.
+      placeholder: "When I ... I expected ... but instead ..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction steps
+      description: Give the smallest sequence that shows the problem.
+      placeholder: |
+        1. Install ...
+        2. Render ...
+        3. Press / type / resize ...
+        4. Observe ...
+    validations:
+      required: true
+
+  - type: input
+    id: reproduction-url
+    attributes:
+      label: Minimal reproduction URL
+      description: StackBlitz, CodeSandbox, GitHub repository, or a link to a demo.
+      placeholder: "https://..."
+    validations:
+      required: false
+
+  - type: textarea
+    id: code
+    attributes:
+      label: Minimal code sample
+      description: Component usage and relevant CSS. Remove secrets and private data.
+      render: typescript
+    validations:
+      required: false
+
+  - type: input
+    id: package-version
+    attributes:
+      label: Package and version
+      description: Include both packages if the issue involves @tact-kit/ui and @tact-kit/motion.
+      placeholder: "@tact-kit/motion@0.5.1"
+    validations:
+      required: true
+
+  - type: input
+    id: react-version
+    attributes:
+      label: React version
+      placeholder: "React 18.3.1 or React 19.1.0"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: framework
+    attributes:
+      label: Framework and bundler
+      options:
+        - Next.js App Router
+        - Next.js Pages Router
+        - Vite
+        - Remix / React Router
+        - Other / plain React
+    validations:
+      required: true
+
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and operating system
+      description: Include browser version and device type when it matters.
+      placeholder: "Chrome 140 on macOS 15, or Safari 19 on iOS 18"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: reduced-motion
+    attributes:
+      label: Reduced motion setting
+      description: How was reduced motion configured when the bug occurred?
+      options:
+        - OS prefers-reduced-motion is off
+        - OS prefers-reduced-motion is on
+        - html[data-motion="reduced"] is set
+        - Not tested / unsure
+    validations:
+      required: true
+
+  - type: dropdown
+    id: theme
+    attributes:
+      label: Theme
+      options:
+        - Light
+        - Dark
+        - System / follows OS
+        - Both / not sure
+    validations:
+      required: true
+
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Console output, screenshots, or recordings
+      description: Drag in images or a short recording, or paste errors and logs. Do not include secrets.
+      render: text
+    validations:
+      required: false
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Assistive technology used, keyboard path, or other details that help us reproduce the issue.
+    validations:
+      required: false

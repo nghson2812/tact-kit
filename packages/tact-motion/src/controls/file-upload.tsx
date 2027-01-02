@@ -1,7 +1,10 @@
-import { useEffect, useId, useRef, useState, type DragEvent, type ReactNode } from "react";
+"use client";
+import * as React from "react";
+import type { ComponentProps, DragEvent, ReactNode } from "react";
 import { Ink, InkShape } from "./ink.tsx";
 import { Scene, clamp, mix, tune, useScene, type Size } from "./scene.ts";
 import { Basket, Rocket, Sparkles, drawSparkles, place } from "./things.tsx";
+import { composeHandlers, mergeRefs } from "./utils.ts";
 
 const GROUND = 188;
 const R = 20;
@@ -273,7 +276,7 @@ export type UploadFile = {
   progress: number;
   status: "uploading" | "done" | "failed";
 };
-export type FileUploadProps = {
+export type FileUploadProps = Omit<ComponentProps<"div">, "children" | "ref"> & {
   label: string;
   hint?: ReactNode;
   files: readonly UploadFile[];
@@ -283,77 +286,135 @@ export type FileUploadProps = {
   onRetry?: (id: string) => void;
   accept?: string;
   multiple?: boolean;
+  disabled?: boolean;
   size?: Size;
-  className?: string;
+  labels?: {
+    dropHint?: string;
+    retry?: string;
+    remove?: string;
+    uploading?: string;
+    done?: string;
+    failed?: string;
+    formatSize?: (bytes: number) => string;
+  };
 };
 
-const weight = (bytes: number) => (bytes < 1_000_000 ? `${Math.max(1, Math.round(bytes / 1000))} KB` : `${(bytes / 1_000_000).toFixed(1)} MB`);
+const defaultFormatSize = (bytes: number) => (bytes < 1_000_000 ? `${Math.max(1, Math.round(bytes / 1000))} KB` : `${(bytes / 1_000_000).toFixed(1)} MB`);
 
-export function FileUpload({ label, hint, files, onFiles, onRemove, onRetry, accept, multiple = true, size = "default", className = "" }: FileUploadProps) {
+export const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(function FileUpload(
+  {
+    label,
+    hint,
+    files,
+    onFiles,
+    onRemove,
+    onRetry,
+    accept,
+    multiple = true,
+    disabled = false,
+    size = "default",
+    labels,
+    className = "",
+    style,
+    onDragEnter,
+    onDragOver,
+    onDragLeave,
+    onDrop,
+    ...props
+  },
+  forwardedRef,
+) {
   const [root, scene] = useScene<HTMLDivElement, UploadScene>(() => new UploadScene());
-  const input = useRef<HTMLInputElement>(null);
-  const known = useRef<ReadonlySet<string>>(new Set(files.map((file) => file.id)));
-  const dropped = useRef<Point | null>(null);
-  const depth = useRef(0);
-  const [over, setOver] = useState(false);
-  const id = useId();
+  const input = React.useRef<HTMLInputElement>(null);
+  const outerRef = React.useMemo(() => mergeRefs(forwardedRef), [forwardedRef]);
+  const known = React.useRef<ReadonlySet<string>>(new Set(files.map((file) => file.id)));
+  const dropped = React.useRef<Point | null>(null);
+  const depth = React.useRef(0);
+  const [over, setOver] = React.useState(false);
+  const id = React.useId();
   // Only the files of the current trip count. A finished file from before does not hold the rocket.
   const moving = files.filter((file) => file.status === "uploading");
   const failed = files.some((file) => file.status === "failed");
   const work: Work = moving.length ? "busy" : failed ? "failed" : files.length ? "done" : "none";
   const part = moving.length ? moving.reduce((sum, file) => sum + file.progress, 0) / moving.length / 100 : work === "done" ? 1 : 0;
-  useEffect(() => {
+  const {
+    dropHint = "Drop files here",
+    retry: retryLabel = "Try again",
+    remove: removeLabel,
+    uploading: uploadingLabel = "Uploading",
+    done: doneLabel = "uploaded",
+    failed: failedLabel = "Upload failed",
+    formatSize = defaultFormatSize,
+  } = labels ?? {};
+  React.useEffect(() => {
     const fresh = files.some((file) => !known.current.has(file.id));
     known.current = new Set(files.map((file) => file.id));
     scene.report(work, part);
     if (fresh) scene.receive(dropped.current);
     dropped.current = null;
   }, [scene, files, work, part]);
+  React.useEffect(() => {
+    if (!disabled || !over) return;
+    depth.current = 0;
+    setOver(false);
+    scene.drag(null);
+  }, [disabled, over, scene]);
 
   const at = (event: DragEvent) => {
     const box = root.current!.getBoundingClientRect();
     return { x: event.clientX - box.left, y: event.clientY - box.top };
   };
   const holdsFiles = (event: DragEvent) => event.dataTransfer.types.includes("Files");
-  const say = work === "done" ? `${files.length === 1 ? files[0]!.name : `${files.length} files`} uploaded` : work === "failed" ? "Upload failed" : work === "busy" ? "Uploading" : "";
+  const say = over
+    ? dropHint
+    : work === "done"
+      ? `${files.length === 1 ? files[0]!.name : `${files.length} files`} ${doneLabel}`
+      : work === "failed"
+        ? failedLabel
+        : work === "busy"
+          ? uploadingLabel
+          : "";
   return (
-    <div className={`tm tm-upload ${className}`} data-size={size}>
+    <div {...props} ref={outerRef} className={`tm tm-upload ${className}`} data-size={size} data-disabled={disabled || undefined} style={style}>
       <div
-        ref={root} className="tm-drop-zone" data-over={over || undefined}
-        onDragEnter={(event) => {
+        ref={root} className="tm-drop-zone" data-over={over || undefined} aria-disabled={disabled || undefined}
+        onDragEnter={composeHandlers(onDragEnter, (event) => {
           if (!holdsFiles(event)) return;
           event.preventDefault();
+          if (disabled) return;
           depth.current++;
           setOver(true);
           scene.drag(at(event));
-        }}
-        onDragOver={(event) => {
+        })}
+        onDragOver={composeHandlers(onDragOver, (event) => {
           if (!holdsFiles(event)) return;
           event.preventDefault();
+          if (disabled) return;
           event.dataTransfer.dropEffect = "copy";
           scene.drag(at(event));
-        }}
-        onDragLeave={(event) => {
-          if (!holdsFiles(event) || --depth.current > 0) return;
+        })}
+        onDragLeave={composeHandlers(onDragLeave, (event) => {
+          if (!holdsFiles(event) || disabled || --depth.current > 0) return;
           depth.current = 0;
           setOver(false);
           scene.drag(null);
-        }}
-        onDrop={(event) => {
+        })}
+        onDrop={composeHandlers(onDrop, (event) => {
           if (!holdsFiles(event)) return;
           event.preventDefault();
           depth.current = 0;
           setOver(false);
+          if (disabled) return;
           const list = [...event.dataTransfer.files];
           if (!list.length) return scene.drag(null);
           dropped.current = at(event);
           onFiles(multiple ? list : list.slice(0, 1));
-        }}
+        })}
       >
-        <button type="button" className="tm-drop-button" aria-describedby={hint ? id : undefined} onClick={() => input.current?.click()}>{label}</button>
+        <button type="button" className="tm-drop-button" disabled={disabled} aria-describedby={hint ? id : undefined} onClick={() => input.current?.click()}>{label}</button>
         {hint && <span id={id} className="tm-drop-hint">{hint}</span>}
         <input
-          ref={input} type="file" hidden tabIndex={-1} accept={accept} multiple={multiple}
+          ref={input} type="file" hidden tabIndex={-1} accept={accept} multiple={multiple} disabled={disabled}
           onChange={(event) => {
             const list = [...(event.target.files ?? [])];
             event.target.value = "";
@@ -374,15 +435,15 @@ export function FileUpload({ label, hint, files, onFiles, onRemove, onRetry, acc
           {files.map((file) => (
             <li key={file.id} data-status={file.status}>
               <span className="tm-file-name">{file.name}</span>
-              <span className="tm-file-state">{file.status === "done" ? `${weight(file.size)}, uploaded` : file.status === "failed" ? "Upload failed" : `${Math.round(file.progress)}% of ${weight(file.size)}`}</span>
-              {file.status === "failed" && onRetry && <button type="button" className="tm-file-retry" onClick={() => onRetry(file.id)}>Try again</button>}
-              <button type="button" className="tm-file-remove" aria-label={`${file.status === "uploading" ? "Cancel" : "Remove"} ${file.name}`} onClick={() => onRemove(file.id)}><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2L12 12M12 2L2 12" /></svg></button>
+              <span className="tm-file-state">{file.status === "done" ? `${formatSize(file.size)}, ${doneLabel}` : file.status === "failed" ? failedLabel : `${Math.round(file.progress)}% of ${formatSize(file.size)}`}</span>
+              {file.status === "failed" && onRetry && <button type="button" className="tm-file-retry" disabled={disabled} onClick={() => onRetry(file.id)}>{retryLabel}</button>}
+              <button type="button" className="tm-file-remove" disabled={disabled} aria-label={`${file.status === "uploading" ? removeLabel ?? "Cancel" : removeLabel ?? "Remove"} ${file.name}`} onClick={() => onRemove(file.id)}><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2L12 12M12 2L2 12" /></svg></button>
               <span className="tm-file-bar" aria-hidden="true"><span style={{ transform: `scaleX(${file.status === "done" ? 1 : file.progress / 100})` }} /></span>
             </li>
           ))}
         </ul>
       )}
-      <span className="tm-sr" role="status">{say}</span>
+      <span className="tm-sr" role="status" aria-live="polite">{say}</span>
     </div>
   );
-}
+});
